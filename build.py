@@ -1,0 +1,79 @@
+"""Construit l'appli téléphone (site/) à partir de l'appli du Mac (index.html) : même écrans, sans serveur.
+Usage : python build.py chemin/vers/index.html
+"""
+import hashlib, pathlib, re, shutil, sys
+
+ICI = pathlib.Path(__file__).resolve().parent
+SITE = ICI / "site"
+
+
+def remplacer(html, ancien, nouveau, compte=1):
+    n = html.count(ancien)
+    if n != compte:
+        raise SystemExit(f"Remplacement introuvable ({n} au lieu de {compte}) : {ancien[:70]!r}")
+    return html.replace(ancien, nouveau)
+
+
+NET = r"""scr.net={html:()=>{const i=window.PATMOBILE?.info()||{};
+  return `<div class="top rv">${back}<span class="t">Données et sauvegarde</span><span style="width:42px"></span></div><h1 class="title rv">${lines('Ton téléphone.\nTes données.\nPersonne d\'autre.')}</h1>
+  <p class="mute rv" style="font-size:14px">Tes positions, achats et réglages sont enregistrés uniquement dans ce téléphone. Internet ne sert qu'à récupérer les cours et l'indicateur, qui sont des données publiques.</p>
+  <div class="card rv"><div class="li" style="padding:0;background:none"><div class="m"><b>${i.assets||0} actifs · ${i.tx||0} opérations</b><small>enregistrés sur cet appareil</small></div><span class="up">✓</span></div></div>
+  <h3 class="sec rv">${lines('Sauvegarde.')}</h3>
+  <div class="card rv"><p style="margin:0 0 12px;font-size:14px">Garde une copie dans Fichiers ou iCloud Drive, par exemple une fois par mois. Si tu changes de téléphone ou effaces Safari, tu la réimportes ici.</p>
+   <button class="btn acc full" id="mexp">Exporter une sauvegarde</button>
+   <label class="btn full" style="margin-top:10px;display:flex;justify-content:center;cursor:pointer">Importer une sauvegarde<input type="file" id="mimp" accept=".json,application/json" style="display:none"></label>
+   <p class="hint" style="margin:10px 0 0">L'import remplace les données actuelles de ce téléphone.</p></div>
+  <h3 class="sec rv">${lines('Protections.')}</h3><div class="list rv">${['Aucun identifiant bancaire stocké','Aucune donnée perso envoyée sur Internet','Fonctionne sans le Mac','Sans réseau : dernières données gardées'].map(t=>`<div class="li"><div class="m"><b>${t}</b></div><span class="up">✓</span></div>`).join('')}</div>`},
+  after:el=>{el.querySelector('#mexp').onclick=async()=>{try{toast('Sauvegarde '+await window.PATMOBILE.exporter())}catch(e){toast('Échec : '+e.message)}};
+    el.querySelector('#mimp').onchange=async ev=>{const f=ev.target.files?.[0];if(!f)return;try{const r=window.PATMOBILE.importer(await f.text());toast(`Import réussi : ${r.assets} actifs, ${r.tx} opérations`);setTimeout(()=>location.reload(),900)}catch(e){toast('Import impossible : '+e.message)}}}};
+
+"""
+
+HEBDO = r"""
+/* résumé du dimanche, envoyé par le téléphone à la première ouverture dimanche soir ou lundi matin */
+async function weeklyPhone(){try{const n=S.settings.notify||{};if(S.settings.weekly===false||!n.ntfy_topic)return;const d=new Date(),wd=d.getDay(),h=d.getHours();if(!((wd===0&&h>=19)||(wd===1&&h<12)))return;
+  const sun=new Date(d);if(wd===1)sun.setDate(d.getDate()-1);const key=sun.toLocaleDateString('fr-CA');if(localStorage.getItem('patrimoine-resume')===key)return;
+  const c=compute(),e=v=>(Math.abs(v)<100?v.toFixed(2):Math.round(v).toString()).replace(/\B(?=(\d{3})+(?!\d))/g,' ').replace('.',',')+' €';
+  const ago=new Date(Date.now()-7*864e5).toLocaleDateString('fr-CA'),past=(S.history||[]).filter(x=>x.date<=ago).pop();
+  const L=[past?.value?`Total : ${e(c.total)} (${((c.total/past.value-1)*100).toFixed(1).replace('.',',').replace('-','−')} % sur 7 j)`:`Total : ${e(c.total)}`,`Plus-value : ${c.gain>=0?'+':'−'}${e(Math.abs(c.gain))} pour ${e(c.inv)} versés`];
+  const per={};for(const r of c.rows)per[r.a.plat]=(per[r.a.plat]||0)+r.value;for(const k in c.plat)per[k]=(per[k]||0)+c.plat[k].cash;for(const k in per)if(Math.abs(per[k])>.005)L.push(`${k} : ${e(per[k])}`);
+  const lab={buy:"moment d'acheter",soon:'bientôt',watch:'à surveiller'},cr=Object.entries(S.signals||{}).filter(([k])=>k!=='_meta'&&S.assets[k]).map(([k,s])=>`${S.assets[k].s} ${s.score} % (${lab[s.verdict]||'—'})`);if(cr.length)L.push('Indicateur : '+cr.join(' · '));
+  const r=await fetch((n.ntfy_server||'https://ntfy.sh').replace(/\/+$/,'')+'/',{method:'POST',body:JSON.stringify({topic:n.ntfy_topic.trim(),title:'Patrimoine : ta semaine',message:L.join('\n'),priority:3,tags:['bar_chart']})});
+  if(r.ok)localStorage.setItem('patrimoine-resume',key)}catch{}}
+setTimeout(weeklyPhone,6000);
+"""
+
+
+def main(src):
+    html = pathlib.Path(src).read_text(encoding="utf-8")
+    html = remplacer(html, '<meta charset="utf-8">', '<meta charset="utf-8">\n<script src="mobile.js"></script>')
+    for a in ("manifest.webmanifest", "icon-192.png", "icon-180.png"):
+        html = remplacer(html, f'href="/{a}"', f'href="{a}"')
+    html = remplacer(html, "register('/sw.js')", "register('sw.js')")
+    debut, fin = html.index("scr.net={html:"), html.index("/* ---------- bilan de l'indicateur ---------- */")
+    html = html[:debut] + NET + html[fin:]
+    html = remplacer(html, "Vérifié toutes les 10 min quand ton Mac est allumé.", "Vérifié à chaque actualisation des cours, quand l'appli est ouverte.")
+    html = remplacer(html, "(envoyé par le Mac, ou lundi matin s'il dormait)", "(envoyé à ta première ouverture de l'appli dimanche soir ou lundi matin)")
+    html = remplacer(html, "Mac injoignable : mode hors-ligne", "Pas de réseau : dernières données affichées")
+    html = remplacer(html, " · Mac en veille · ", " · pas de réseau · ")
+    html = remplacer(html, "Mac injoignable.</h1>", "Pas de réseau.</h1>")
+    html = remplacer(html, "Le Mac est peut-être en veille, ou Tailscale est désactivé. ", "")
+    i = html.rindex("</script>")
+    html = html[:i] + HEBDO + html[i:]
+    html = re.sub(r"'Accès et sécurité'", "'Données et sauvegarde'", html)
+    restes = [m.start() for m in re.finditer(r"\bMac\b", html)]
+    SITE.mkdir(exist_ok=True)
+    (SITE / "index.html").write_text(html, encoding="utf-8")
+    for f in ("mobile.js", "sw.js"):
+        shutil.copy(ICI / "src" / f, SITE / f)
+    h = hashlib.sha256()
+    for f in ("index.html", "mobile.js", "sw.js"):
+        h.update((SITE / f).read_bytes())
+    (SITE / "version.json").write_text('{"v":"%s"}' % h.hexdigest()[:12], encoding="utf-8")
+    print("Appli construite.", f"Mentions du Mac restantes : {len(restes)}")
+    for p in restes:
+        print("  …" + html[max(0, p - 60):p + 40].replace("\n", " ") + "…")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1] if len(sys.argv) > 1 else "../patrimoine/static/index.html")

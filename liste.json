@@ -1,0 +1,100 @@
+{
+ "cryptos": [
+  {
+   "sym": "bitcoin",
+   "nom": "Bitcoin"
+  },
+  {
+   "sym": "ethereum",
+   "nom": "Ethereum"
+  },
+  {
+   "sym": "solana",
+   "nom": "Solana"
+  },
+  {
+   "sym": "ripple",
+   "nom": "XRP"
+  },
+  {
+   "sym": "binancecoin",
+   "nom": "BNB"
+  },
+  {
+   "sym": "cardano",
+   "nom": "Cardano"
+  },
+  {
+   "sym": "dogecoin",
+   "nom": "Dogecoin"
+  },
+  {
+   "sym": "chainlink",
+   "nom": "Chainlink"
+  },
+  {
+   "sym": "avalanche-2",
+   "nom": "Avalanche"
+  },
+  {
+   "sym": "polkadot",
+   "nom": "Polkadot"
+  }
+ ],
+ "actions": [
+  {
+   "sym": "MC.PA"
+  },
+  {
+   "sym": "AI.PA"
+  },
+  {
+   "sym": "SU.PA"
+  },
+  {
+   "sym": "CS.PA"
+  },
+  {
+   "sym": "SAN.PA"
+  },
+  {
+   "sym": "RMS.PA"
+  },
+  {
+   "sym": "ASML.AS"
+  },
+  {
+   "sym": "TTE.PA"
+  },
+  {
+   "sym": "NOVO-B.CO"
+  },
+  {
+   "sym": "DCAM.PA"
+  },
+  {
+   "sym": "WPEA.PA"
+  },
+  {
+   "sym": "ESE.PA"
+  },
+  {
+   "sym": "PUST.PA"
+  },
+  {
+   "sym": "PAEEM.PA"
+  },
+  {
+   "sym": "CW8.PA"
+  },
+  {
+   "sym": "OR.PA"
+  },
+  {
+   "sym": "BNP.PA"
+  },
+  {
+   "sym": "AIR.PA"
+  }
+ ]
+}
