@@ -39,6 +39,18 @@
   {
    "sym": "polkadot",
    "nom": "Polkadot"
+  },
+  {
+   "sym": "hyperliquid",
+   "nom": "Hyperliquid"
+  },
+  {
+   "sym": "stellar",
+   "nom": "Stellar"
+  },
+  {
+   "sym": "bitcoin-cash",
+   "nom": "Bitcoin Cash"
   }
  ],
  "actions": [

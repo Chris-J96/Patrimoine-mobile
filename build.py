@@ -58,8 +58,12 @@ def main(src):
     html = remplacer(html, " · Mac en veille · ", " · pas de réseau · ")
     html = remplacer(html, "Mac injoignable.</h1>", "Pas de réseau.</h1>")
     html = remplacer(html, "Le Mac est peut-être en veille, ou Tailscale est désactivé. ", "")
-    i = html.rindex("</script>")
-    html = html[:i] + HEBDO + html[i:]
+    i = html.rindex("\n}\n</script>")  # dans le bloc principal, pour accéder à S, compute, scr…
+    html = html[:i] + (ICI / "src" / "analyse.js").read_text(encoding="utf-8") + HEBDO + html[i:]
+    # accès à l'analyse poussée depuis l'onglet Marché
+    ancre = "<h1 class=\"title rv\">${lines('Le bon\\nmoment.')}</h1>\n"
+    html = remplacer(html, ancre, ancre + '  <div class="card tap rv mini" id="anaCard" data-go="analyse" style="margin-bottom:14px">${anaCard()}</div>\n')
+    html = remplacer(html, "</head>", "<style>.abar{display:grid;grid-template-columns:minmax(0,1.25fr) 1fr 46px;gap:10px;align-items:center;font-size:13.5px;padding:6px 0}.abar i{height:8px;border-radius:8px;background:var(--s2);overflow:hidden;display:block}.abar u{display:block;height:100%;border-radius:8px}.abar b{text-align:right}</style>\n</head>")
     html = re.sub(r"'Accès et sécurité'", "'Données et sauvegarde'", html)
     restes = [m.start() for m in re.finditer(r"\bMac\b", html)]
     SITE.mkdir(exist_ok=True)

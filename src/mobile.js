@@ -129,6 +129,7 @@
       for (const [k, a] of Object.entries(s.assets)) if (a.kind === 'Crypto' && b.cryptos?.[a.sym]) cryptos[k] = { ...b.cryptos[a.sym], nom: a.n };
       return reply({ ts: b.ts, cryptos, errors: {} });
     },
+    'GET /api/analyse': async () => { const a = (await marche()).analyse; return a ? reply(a) : reply({ error: 'Premier calcul en cours. Reviens dans quelques minutes.' }, 502); },
     'GET /api/chart': async q => {
       const s = load(), a = s.assets[q.get('id')], days = +(q.get('days') || 90);
       if (!a) return reply({ error: 'actif inconnu' }, 404);
