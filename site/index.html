@@ -148,6 +148,30 @@ html[data-theme=clair] .app .inst .core,html[data-theme=clair] .app .inst .core 
 .sig8 button.sel{border-color:var(--acc)}.sig8 button:active{transform:scale(.97)}
 </style>
 <style>.abar{display:grid;grid-template-columns:minmax(0,1.25fr) 1fr 46px;gap:10px;align-items:center;font-size:13.5px;padding:6px 0}.abar i{height:8px;border-radius:8px;background:var(--s2);overflow:hidden;display:block}.abar u{display:block;height:100%;border-radius:8px}.abar b{text-align:right}</style>
+<style>
+#p3d{will-change:opacity}.sans3d #p3d{display:none}
+.g3d:not(.sans3d) .orb .stage,.g3d:not(.sans3d) .orb .glow{display:none}
+.g3d:not(.sans3d) .orb{overflow:visible;touch-action:pan-y}
+.g3d .orb .hcore b{font-size:32px;color:#fff;text-shadow:0 2px 14px #000,0 0 34px #000}.g3d .orb .hcore small{color:#e2e2ea;text-shadow:0 1px 8px #000}.g3d .orb .pill{background:rgba(8,8,12,.72)}
+html:not([data-theme=clair]) .g3d .card,html:not([data-theme=clair]) .g3d .list{background-color:rgba(15,15,19,.9)}
+html:not([data-theme=clair]) .g3d .title{text-shadow:none}
+#minitot{position:absolute;z-index:15;left:50%;top:calc(12px + env(safe-area-inset-top));translate:-50% -90px;opacity:0;display:flex;gap:10px;align-items:baseline;border:1px solid var(--line);border-radius:999px;padding:10px 18px;background:rgba(20,20,26,.985);box-shadow:0 10px 30px rgba(0,0,0,.6);color:var(--ink);font:700 17px/1.2 var(--fh);cursor:pointer;transition:translate .5s var(--ease),opacity .3s}
+html[data-theme=clair] #minitot{background:rgba(255,255,255,.95)}
+#minitot small{font:600 13px Inter,system-ui,sans-serif}.sur-home #minitot.on{translate:-50% 0;opacity:1}
+.m3d{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.m3d button{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--s1);color:var(--mute);font:600 14px Inter,system-ui,sans-serif;cursor:pointer}.m3d button.on{color:var(--on-acc);background:var(--acc)}
+/* mouvement lié au défilement : les cartes se redressent en arrivant, les barres et chiffres suivent */
+@supports (animation-timeline:view()){
+ @keyframes redresse{from{rotate:x 34deg;scale:.93;translate:0 26px}to{rotate:x 0deg;scale:1;translate:0 0}}
+ @keyframes glisse{from{translate:34px 0;opacity:.25}to{translate:0 0;opacity:1}}
+ @keyframes remplit{from{scale:0 1}to{scale:1 1}}
+ .g3d .screen{perspective:900px;perspective-origin:50% 80%}
+ .g3d .screen .card,.g3d .screen .hero~.btn{animation:redresse linear both;animation-timeline:view();animation-range:entry 0% entry 95%;transform-origin:50% 100%}
+ .g3d .screen .list>.li{animation:glisse linear both;animation-timeline:view();animation-range:entry 0% entry 100%}
+ .g3d .abar u,.g3d .meter i{animation:remplit linear both;animation-timeline:view();animation-range:entry 40% cover 32%;transform-origin:0 50%}
+}
+@media (prefers-reduced-motion:reduce){.g3d .screen .card,.g3d .screen .list>.li{animation:none}}
+.g3d:not(.sans3d) .olg{text-shadow:0 1px 6px #000,0 0 14px #000}html[data-theme=clair] .g3d .olg{text-shadow:none}
+</style>
 </head>
 <body>
 <style>
@@ -311,6 +335,7 @@ html[data-theme=clair] .app .inst .core,html[data-theme=clair] .app .inst .core 
   
   <div class="app" id="app">
     <div id="view"></div>
+    <button id="minitot" type="button" aria-label="Revenir en haut"></button>
     <div class="toast" id="toast"></div><div class="scrim" id="scrim"></div><div class="sheet" id="sheet"></div>
     <style>
     .tabs{position:absolute;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:20;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:6px;border-radius:26px;background:rgba(21,21,23,.88);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--line)}
@@ -656,6 +681,7 @@ scr.assets={html:()=>`<div class="top rv">${back}<span class="t">Actifs suivis</
 
 scr.look={html:()=>`<div class="top rv">${back}<span class="t">Apparence</span><span style="width:42px"></span></div><h1 class="title rv">${lines('Apparence.')}</h1>
   <h3 class="sec rv" style="margin-top:6px">${lines('Couleur d\'accent.')}</h3><div class="acc-sw rv">${ACCS.map((c,i)=>`<button data-acc="${i}" style="--x:${c[1]}" class="${i===acc?'on':''}" aria-label="${c[0]}"></button>`).join('')}</div><p class="hint rv">${ACCS[acc][0]}</p>
+  <h3 class="sec rv">${lines('Mouvements 3D.')}</h3><div class="m3d rv">${[['oui','Animés'],['fige','Calmes'],['non','Sans 3D']].map(([k,t])=>`<button data-m3d="${k}" class="${m3d()===k?'on':''}">${t}</button>`).join('')}</div>
   <h3 class="sec rv">${lines('Image principale.')}</h3><div class="list rv">${HEROS.map(([k,t,s])=>`<div class="li tap" data-act="sethero" data-hr="${k}"><div class="m"><b>${t}</b><small>${s}</small></div><span style="color:var(--acc)">${HERO()===k?'●':''}</span></div>`).join('')}</div>
   <h3 class="sec rv">${lines('Style.')}</h3><div class="list rv">${THEMES.map(([k,t,s])=>`<div class="li tap" data-act="settheme" data-th="${k}"><span class="ic" style="background:${{noir:'#0a0a0b',studio:'linear-gradient(180deg,#2a2a2f,#070708)',titane:'linear-gradient(135deg,#3b3f47,#16181c)',lave:'linear-gradient(135deg,#ff6a1a,#ff3d6e)',clair:'#f4f2ee'}[k]};border:1px solid var(--line)"></span><div class="m"><b>${t}</b><small>${s}</small></div><span style="color:var(--acc)">${THEME()===k?'●':''}</span></div>`).join('')}</div>`};
 
@@ -984,7 +1010,7 @@ function checkAlerts(){const hot=sigs().filter(([,s])=>vr(s)==='buy');document.g
 /* ---------- navigation : sortie, puis entrée ---------- */
 const stack=[];let cur=null,busy=false;
 function build(name,params){const s=scr[name];C=compute();const el=document.createElement('div');el.className='screen';el.innerHTML=s.html(params);return el}
-function enter(el,name,params,anim){const v=$('#view');v.replaceChildren(el);scr[name].after?.(el,params);
+function enter(el,name,params,anim){const v=$('#view');v.replaceChildren(el);try{scene3D(el,name,params)}catch(e){console.warn(e)}scr[name].after?.(el,params);
   const items=[...el.querySelectorAll('.rv')];
   if(still||!anim){items.forEach(x=>x.classList.add('on'));el.querySelectorAll('.mask').forEach(m=>m.classList.add('on'))}
   else{const H=el.clientHeight;let i=0;items.forEach(x=>{if(x.offsetTop<H+el.scrollTop){x.style.transitionDelay=Math.min(i++,9)*55+'ms';requestAnimationFrame(()=>requestAnimationFrame(()=>x.classList.add('on')))}});
@@ -1001,7 +1027,7 @@ function go(name,params,mode='push'){if(busy)return;closeSheet();
   if(!old){enter(el,name,params,true);return}
   busy=true;old.classList.add('out-'+dir);setTimeout(()=>{el.classList.add('in-'+dir);enter(el,name,params,true);busy=false},210)}
 function swapIn(el,old){const top=old.scrollTop;old.classList.add('swapping');old.querySelectorAll('.list,.title,.giant,.stats,.fig,p.num').forEach(z=>z.classList.add('sw-zone'));
-  setTimeout(()=>{$('#view').replaceChildren(el);scr[cur.name].after?.(el,cur.params);el.scrollTop=top;
+  setTimeout(()=>{$('#view').replaceChildren(el);scr[cur.name].after?.(el,cur.params);el.scrollTop=top;try{scene3D(el,cur.name,cur.params)}catch(e){console.warn(e)}
     el.querySelectorAll('.rv').forEach(x=>x.classList.add('on'));el.querySelectorAll('.mask').forEach(m=>m.classList.add('on'));
     el.querySelectorAll('.list,.title,.giant,.stats,p.num').forEach((z,i)=>{z.classList.add('sw-in');z.style.animationDelay=Math.min(i,5)*40+'ms'});
     el.querySelectorAll('.list>.li').forEach((z,i)=>{z.classList.add('sw-in');z.style.animationDelay=60+Math.min(i,8)*35+'ms'});
@@ -1145,6 +1171,24 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act="anaal
 setTimeout(()=>loadAna().then(A=>{const c=document.querySelector('#anaCard');if(c)c.innerHTML=anaCard()}).catch(()=>{}),1500);
 function anaCard(){const V=ANA&&anaVerdict(ANA);return `<div style="flex:1"><small class="mute" style="font-size:12px">Analyse poussée · 10 cryptos</small><div style="font:800 22px var(--fh);color:${V?V[1]:'var(--ink)'}">${V?V[0]:'Voir quoi faire'}</div><small class="mute">${V?V[2]:'Actions et prix, crypto par crypto'}</small></div><span class="mute">›</span>`}
 
+/* ---------- scène 3D : lie chaque écran aux données (portefeuille, marché, crypto ouverte) ---------- */
+const m3d=()=>{try{return localStorage.getItem('patrimoine-3d')||'oui'}catch{return 'oui'}};
+let der3d=null;
+function scene3D(el,name,params){der3d=[el,name,params];const mt=$('#minitot');mt.classList.toggle('on',name==='home'&&el.scrollTop>230);mt.innerHTML=`<span class="num">${eur(C.total)}</span><small class="num ${cls(C.day)}">${se(C.day)}</small>`;const p=window.P3D,app=$('#app');app.classList.toggle('sur-home',name==='home');if(!p)return;
+  const tot=C.rows.reduce((s,r)=>s+r.value,0)||1,accent=ACCS[acc]?.[1]||'#8b5cf6',rows=C.rows.slice(0,6).map(r=>({s:r.a.s,c:/^#(8a8a90|3a3a40)$/i.test(r.a.col)?'#c9c9d6':r.a.col,w:r.value/tot,chg:r.a.chg||0}));
+  const orb=name==='home'?el.querySelector('.orb'):null,pos=()=>{const o=el.querySelector('.orb');return o?o.offsetTop+o.offsetHeight/2-15:180};
+  const seul=name==='asset'?S.assets[params?.id]?.s:name==='signal'?S.assets[params?.k]?.s:name==='coin'?params?.id:null;
+  const col=name==='coin'?anaCol(params?.id):name==='asset'?S.assets[params?.id]?.col||accent:accent,gris=/^#(8a8a90|3a3a40|555)$/i.test(col);
+  const ok=ANA?ANA.cryptos.filter(x=>x.etat==='repli'||x.etat==='reprise').length/ANA.cryptos.length:0;
+  app.classList.toggle('sans3d',m3d()==='non'||(name==='home'&&!orb));
+  p.figer(m3d()==='fige');p.ecran(name,{rows,accent,couleur:gris?accent:col,seul,ouvert:ok,taille:Math.max(.85,Math.min(1.12,1+(C.gain/(C.inv||1))/2)),y:pos(),mesure:pos},el)}
+addEventListener('p3d',()=>{if(der3d&&der3d[0].isConnected)scene3D(...der3d)});
+/* le total reste visible quand on descend, et le texte du héros s'efface avec la planète */
+document.addEventListener('scroll',e=>{const el=e.target;if(!el.classList?.contains('screen'))return;const h=el.querySelector('.orb .hcore'),s=el.scrollTop;if(!h)return;
+  h.style.opacity=Math.max(0,1-s/150);h.style.translate=`0 ${s*.3}px`;$('#minitot').classList.toggle('on',s>230)},true);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-m3d]');if(!b)return;try{localStorage.setItem('patrimoine-3d',b.dataset.m3d)}catch{}go('look',null,'swap')});
+document.addEventListener('click',e=>{if(e.target.closest('#minitot'))document.querySelector('#view .screen')?.scrollTo({top:0,behavior:'smooth'})});
+
 /* résumé du dimanche, envoyé par le téléphone à la première ouverture dimanche soir ou lundi matin */
 async function weeklyPhone(){try{const n=S.settings.notify||{};if(S.settings.weekly===false||!n.ntfy_topic)return;const d=new Date(),wd=d.getDay(),h=d.getHours();if(!((wd===0&&h>=19)||(wd===1&&h<12)))return;
   const sun=new Date(d);if(wd===1)sun.setDate(d.getDate()-1);const key=sun.toLocaleDateString('fr-CA');if(localStorage.getItem('patrimoine-resume')===key)return;
@@ -1159,5 +1203,6 @@ setTimeout(weeklyPhone,6000);
 
 }
 </script>
+<script src="scene3d.js" defer></script>
 </body>
 </html>

@@ -8,6 +8,7 @@ import json, os, sys, time, urllib.parse
 
 from moteur import analyse, cg, fear_greed, http_json
 from analyse import analyser
+from avis import prevenir
 from bilan import bilan_crypto, fear_history
 
 SORTIE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "site", "marche.json")
@@ -53,7 +54,7 @@ def main(force=False):
     now = int(time.time())
     out = {"ts": now, "prix": {}, "courbes": old.get("courbes", {}), "courbes_ts": old.get("courbes_ts", 0),
            "signaux": old.get("signaux", {}), "signaux_ts": old.get("signaux_ts", 0),
-           "bilan": old.get("bilan"), "fear": old.get("fear"), "analyse": old.get("analyse"), "erreurs": {}}
+           "bilan": old.get("bilan"), "fear": old.get("fear"), "analyse": old.get("analyse"), "avis": old.get("avis"), "erreurs": {}}
     cryptos, actions = liste["cryptos"], liste["actions"]
 
     # 1. Cours
@@ -139,6 +140,11 @@ def main(force=False):
             out["analyse"] = analyser(taux_eur("USD", fx))
         except Exception as e:
             out["erreurs"]["analyse"] = str(e)
+    if out["analyse"]:
+        try:
+            out["avis"] = prevenir(out["analyse"], out["avis"], now)
+        except Exception as e:
+            out["erreurs"]["avis"] = type(e).__name__  # jamais le détail : il pourrait contenir le sujet
 
     os.makedirs(os.path.dirname(SORTIE), exist_ok=True)
     with open(SORTIE, "w", encoding="utf-8") as f:

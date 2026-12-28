@@ -1,0 +1,22 @@
+#p3d{will-change:opacity}.sans3d #p3d{display:none}
+.g3d:not(.sans3d) .orb .stage,.g3d:not(.sans3d) .orb .glow{display:none}
+.g3d:not(.sans3d) .orb{overflow:visible;touch-action:pan-y}
+.g3d .orb .hcore b{font-size:32px;color:#fff;text-shadow:0 2px 14px #000,0 0 34px #000}.g3d .orb .hcore small{color:#e2e2ea;text-shadow:0 1px 8px #000}.g3d .orb .pill{background:rgba(8,8,12,.72)}
+html:not([data-theme=clair]) .g3d .card,html:not([data-theme=clair]) .g3d .list{background-color:rgba(15,15,19,.9)}
+html:not([data-theme=clair]) .g3d .title{text-shadow:none}
+#minitot{position:absolute;z-index:15;left:50%;top:calc(12px + env(safe-area-inset-top));translate:-50% -90px;opacity:0;display:flex;gap:10px;align-items:baseline;border:1px solid var(--line);border-radius:999px;padding:10px 18px;background:rgba(20,20,26,.985);box-shadow:0 10px 30px rgba(0,0,0,.6);color:var(--ink);font:700 17px/1.2 var(--fh);cursor:pointer;transition:translate .5s var(--ease),opacity .3s}
+html[data-theme=clair] #minitot{background:rgba(255,255,255,.95)}
+#minitot small{font:600 13px Inter,system-ui,sans-serif}.sur-home #minitot.on{translate:-50% 0;opacity:1}
+.m3d{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.m3d button{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--s1);color:var(--mute);font:600 14px Inter,system-ui,sans-serif;cursor:pointer}.m3d button.on{color:var(--on-acc);background:var(--acc)}
+/* mouvement lié au défilement : les cartes se redressent en arrivant, les barres et chiffres suivent */
+@supports (animation-timeline:view()){
+ @keyframes redresse{from{rotate:x 34deg;scale:.93;translate:0 26px}to{rotate:x 0deg;scale:1;translate:0 0}}
+ @keyframes glisse{from{translate:34px 0;opacity:.25}to{translate:0 0;opacity:1}}
+ @keyframes remplit{from{scale:0 1}to{scale:1 1}}
+ .g3d .screen{perspective:900px;perspective-origin:50% 80%}
+ .g3d .screen .card,.g3d .screen .hero~.btn{animation:redresse linear both;animation-timeline:view();animation-range:entry 0% entry 95%;transform-origin:50% 100%}
+ .g3d .screen .list>.li{animation:glisse linear both;animation-timeline:view();animation-range:entry 0% entry 100%}
+ .g3d .abar u,.g3d .meter i{animation:remplit linear both;animation-timeline:view();animation-range:entry 40% cover 32%;transform-origin:0 50%}
+}
+@media (prefers-reduced-motion:reduce){.g3d .screen .card,.g3d .screen .list>.li{animation:none}}
+.g3d:not(.sans3d) .olg{text-shadow:0 1px 6px #000,0 0 14px #000}html[data-theme=clair] .g3d .olg{text-shadow:none}

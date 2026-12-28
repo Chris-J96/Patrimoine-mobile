@@ -59,11 +59,23 @@ def main(src):
     html = remplacer(html, "Mac injoignable.</h1>", "Pas de réseau.</h1>")
     html = remplacer(html, "Le Mac est peut-être en veille, ou Tailscale est désactivé. ", "")
     i = html.rindex("\n}\n</script>")  # dans le bloc principal, pour accéder à S, compute, scr…
-    html = html[:i] + (ICI / "src" / "analyse.js").read_text(encoding="utf-8") + HEBDO + html[i:]
+    html = html[:i] + (ICI / "src" / "analyse.js").read_text(encoding="utf-8") + (ICI / "src" / "dynamique.js").read_text(encoding="utf-8") + HEBDO + html[i:]
     # accès à l'analyse poussée depuis l'onglet Marché
     ancre = "<h1 class=\"title rv\">${lines('Le bon\\nmoment.')}</h1>\n"
     html = remplacer(html, ancre, ancre + '  <div class="card tap rv mini" id="anaCard" data-go="analyse" style="margin-bottom:14px">${anaCard()}</div>\n')
     html = remplacer(html, "</head>", "<style>.abar{display:grid;grid-template-columns:minmax(0,1.25fr) 1fr 46px;gap:10px;align-items:center;font-size:13.5px;padding:6px 0}.abar i{height:8px;border-radius:8px;background:var(--s2);overflow:hidden;display:block}.abar u{display:block;height:100%;border-radius:8px}.abar b{text-align:right}</style>\n</head>")
+    # scène 3D et mouvements liés au défilement
+    css = (ICI / "src" / "dynamique.css").read_text(encoding="utf-8")
+    i = html.index("</head>")
+    html = html[:i] + "<style>\n" + css + "</style>\n" + html[i:]
+    html = remplacer(html, '<div id="view"></div>', '<div id="view"></div>\n    <button id="minitot" type="button" aria-label="Revenir en haut"></button>')
+    ancre = "function enter(el,name,params,anim){const v=$('#view');v.replaceChildren(el);"
+    html = remplacer(html, ancre, ancre + "try{scene3D(el,name,params)}catch(e){console.warn(e)}")
+    ancre = "setTimeout(()=>{$('#view').replaceChildren(el);scr[cur.name].after?.(el,cur.params);el.scrollTop=top;"
+    html = remplacer(html, ancre, ancre + "try{scene3D(el,cur.name,cur.params)}catch(e){console.warn(e)}")
+    ancre = "<h3 class=\"sec rv\">${lines('Image principale.')}</h3>"
+    html = remplacer(html, ancre, "<h3 class=\"sec rv\">${lines('Mouvements 3D.')}</h3><div class=\"m3d rv\">${[['oui','Animés'],['fige','Calmes'],['non','Sans 3D']].map(([k,t])=>`<button data-m3d=\"${k}\" class=\"${m3d()===k?'on':''}\">${t}</button>`).join('')}</div>\n  " + ancre)
+    html = remplacer(html, "</body>", '<script src="scene3d.js" defer></script>\n</body>')
     html = re.sub(r"'Accès et sécurité'", "'Données et sauvegarde'", html)
     restes = [m.start() for m in re.finditer(r"\bMac\b", html)]
     SITE.mkdir(exist_ok=True)
@@ -71,7 +83,7 @@ def main(src):
     for f in ("mobile.js", "sw.js"):
         shutil.copy(ICI / "src" / f, SITE / f)
     h = hashlib.sha256()
-    for f in ("index.html", "mobile.js", "sw.js"):
+    for f in ("index.html", "mobile.js", "sw.js", "scene3d.js"):
         h.update((SITE / f).read_bytes())
     (SITE / "version.json").write_text('{"v":"%s"}' % h.hexdigest()[:12], encoding="utf-8")
     print("Appli construite.", f"Mentions du Mac restantes : {len(restes)}")
