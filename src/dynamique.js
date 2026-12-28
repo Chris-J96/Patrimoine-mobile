@@ -2,9 +2,9 @@
 /* ---------- scène 3D : lie chaque écran aux données (portefeuille, marché, crypto ouverte) ---------- */
 const m3d=()=>{try{return localStorage.getItem('patrimoine-3d')||'oui'}catch{return 'oui'}};
 let der3d=null;
-function scene3D(el,name,params){der3d=[el,name,params];const mt=$('#minitot');mt.classList.toggle('on',name==='home'&&el.scrollTop>230);mt.innerHTML=`<span class="num">${eur(C.total)}</span><small class="num ${cls(C.day)}">${se(C.day)}</small>`;const p=window.P3D,app=$('#app');app.classList.toggle('sur-home',name==='home');if(!p)return;
+function scene3D(el,name,params){try{habille(el)}catch(e){console.warn(e)}der3d=[el,name,params];const mt=$('#minitot');mt.classList.toggle('on',name==='home'&&el.scrollTop>230);mt.innerHTML=`<span class="num">${eur(C.total)}</span><small class="num ${cls(C.day)}">${se(C.day)}</small>`;const p=window.P3D,app=$('#app');app.classList.toggle('sur-home',name==='home');if(!p)return;
   const tot=C.rows.reduce((s,r)=>s+r.value,0)||1,accent=ACCS[acc]?.[1]||'#8b5cf6',rows=C.rows.slice(0,6).map(r=>({s:r.a.s,c:/^#(8a8a90|3a3a40)$/i.test(r.a.col)?'#c9c9d6':r.a.col,w:r.value/tot,chg:r.a.chg||0}));
-  const orb=name==='home'?el.querySelector('.orb'):null,pos=()=>{const o=el.querySelector('.orb');return o?o.offsetTop+o.offsetHeight/2-15:180};
+  const orb=name==='home'?el.querySelector('.orb'):null,pos=()=>{const dn=el.querySelector('.done svg');if(dn){const a=dn.getBoundingClientRect(),b=$('#view').getBoundingClientRect();return a.top-b.top+a.height/2}const o=el.querySelector('.orb');return o?o.offsetTop+o.offsetHeight/2-15:180};
   const seul=name==='asset'?S.assets[params?.id]?.s:name==='signal'?S.assets[params?.k]?.s:name==='coin'?params?.id:null;
   const col=name==='coin'?anaCol(params?.id):name==='asset'?S.assets[params?.id]?.col||accent:accent,gris=/^#(8a8a90|3a3a40|555)$/i.test(col);
   const ok=ANA?ANA.cryptos.filter(x=>x.etat==='repli'||x.etat==='reprise').length/ANA.cryptos.length:0;

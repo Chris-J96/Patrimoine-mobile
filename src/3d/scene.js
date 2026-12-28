@@ -75,12 +75,13 @@ export function creer(zone) {
     const q = borne(0, H * .55, s), haut = { x: W * .73, y: 92 - s * .35, e: .62, o: .95 - .75 * borne(0, 260, s), ouv: .1 + q * .5, inc: .1, op: 1, aplat: 0 };
     if (ecran === 'home') return { x: W / 2, y: D.y - s * .86, e: D.taille * mix(1, 1.35, doux(q)), o: mix(1, .3, borne(.45, 1, q)), ouv: doux(q), inc: .12 + q * .5, op: 1, aplat: q * .5 };
     if (ecran === 'wallet') return { ...haut, x: W * .82, y: 74 - s * .35, e: .4, ouv: 0, inc: .55, aplat: .8 };
-    if (ecran === 'market' || ecran === 'analyse' || ecran === 'signal') return { ...haut, ouv: Math.max(D.ouvert, q * .6) };
-    if (ecran === 'coin' || ecran === 'asset') return { ...haut, e: .7, ouv: .25 + q * .6, inc: .3 };
+    if (ecran === 'market' || ecran === 'analyse') return { ...haut, ouv: Math.max(D.ouvert, q * .6) };
+    if (ecran === 'coin' || ecran === 'asset') return { ...haut, x: W * .78, y: 100 - s * .35, e: .58, ouv: .25 + q * .6, inc: .3 };
     if (ecran === 'buy' || ecran === 'op' || ecran === 'hold') return { x: W / 2, y: H + 10, e: 1.7, o: .55, ouv: .12, inc: .5, op: .8, aplat: .3 };
-    if (ecran === 'done') return { x: W / 2, y: H * .33, e: 1.15, o: .5, ouv: .55, inc: .3, op: 1, aplat: .2 };
-    if (ecran === 'evo') return { ...haut, x: W * .8, e: .8, inc: .7 };
-    return { x: W * .92, y: 130 - s * .3, e: 1, o: .5 - .3 * borne(0, 300, s), ouv: .06, inc: .4, op: .6, aplat: .2 };
+    if (ecran === 'done') return { x: W / 2, y: D.y || 116, e: .84, o: 1, ouv: .5, inc: .3, op: 1, aplat: .2 };
+    if (ecran === 'evo') return { ...haut, x: W * .82, y: 88 - s * .35, e: .56, inc: .6 };
+    if (ecran === 'signal') return { ...haut, x: W * .735, y: 42 - s * .5, e: .27, inc: .4 };
+    return { x: W * .88, y: 50 - s * .5, e: .46, o: .95 - .7 * borne(0, 200, s), ouv: .06, inc: .4, op: .75, aplat: .35 };
   }
   function mesure() { const r = zone.getBoundingClientRect(); W = r.width || 1; H = r.height || 1; cv.style.cssText = `position:absolute;left:${zone.offsetLeft}px;top:0;width:${W}px;height:${H}px;pointer-events:none`; rendu.setPixelRatio(Math.min(devicePixelRatio || 1, d)); rendu.setSize(W, H, false); cam.aspect = W / H; cam.position.z = H / 2 / Math.tan(cam.fov * Math.PI / 360); cam.far = cam.position.z + 1500; cam.updateProjectionMatrix(); }
 

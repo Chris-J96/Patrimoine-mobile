@@ -163,6 +163,7 @@
 
   /* sauvegarde : un fichier .json à garder (Fichiers, iCloud…) et à réimporter si besoin */
   window.PATMOBILE = {
+    async cours() { return (await marche()).prix || {}; },
     async exporter() {
       const s = load(); delete s.signals;
       const name = `Patrimoine-sauvegarde-${new Date().toLocaleDateString('fr-CA')}.json`;

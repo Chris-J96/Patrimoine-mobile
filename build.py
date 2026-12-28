@@ -17,7 +17,7 @@ def remplacer(html, ancien, nouveau, compte=1):
 NET = r"""scr.net={html:()=>{const i=window.PATMOBILE?.info()||{};
   return `<div class="top rv">${back}<span class="t">Données et sauvegarde</span><span style="width:42px"></span></div><h1 class="title rv">${lines('Ton téléphone.\nTes données.\nPersonne d\'autre.')}</h1>
   <p class="mute rv" style="font-size:14px">Tes positions, achats et réglages sont enregistrés uniquement dans ce téléphone. Internet ne sert qu'à récupérer les cours et l'indicateur, qui sont des données publiques.</p>
-  <div class="card rv"><div class="li" style="padding:0;background:none"><div class="m"><b>${i.assets||0} actifs · ${i.tx||0} opérations</b><small>enregistrés sur cet appareil</small></div><span class="up">✓</span></div></div>
+  <div class="card rv sauve"><span class="ic pic">${ico('donnees')}</span><div><b>${i.tx||0} opérations</b><small>et ${i.assets||0} actifs, sur cet appareil</small></div></div>
   <h3 class="sec rv">${lines('Sauvegarde.')}</h3>
   <div class="card rv"><p style="margin:0 0 12px;font-size:14px">Garde une copie dans Fichiers ou iCloud Drive, par exemple une fois par mois. Si tu changes de téléphone ou effaces Safari, tu la réimportes ici.</p>
    <button class="btn acc full" id="mexp">Exporter une sauvegarde</button>
@@ -59,13 +59,33 @@ def main(src):
     html = remplacer(html, "Mac injoignable.</h1>", "Pas de réseau.</h1>")
     html = remplacer(html, "Le Mac est peut-être en veille, ou Tailscale est désactivé. ", "")
     i = html.rindex("\n}\n</script>")  # dans le bloc principal, pour accéder à S, compute, scr…
-    html = html[:i] + (ICI / "src" / "analyse.js").read_text(encoding="utf-8") + (ICI / "src" / "dynamique.js").read_text(encoding="utf-8") + HEBDO + html[i:]
+    html = html[:i] + (ICI / "src" / "analyse.js").read_text(encoding="utf-8") + (ICI / "src" / "habillage.js").read_text(encoding="utf-8") + (ICI / "src" / "dynamique.js").read_text(encoding="utf-8") + HEBDO + html[i:]
     # accès à l'analyse poussée depuis l'onglet Marché
     ancre = "<h1 class=\"title rv\">${lines('Le bon\\nmoment.')}</h1>\n"
     html = remplacer(html, ancre, ancre + '  <div class="card tap rv mini" id="anaCard" data-go="analyse" style="margin-bottom:14px">${anaCard()}</div>\n')
     html = remplacer(html, "</head>", "<style>.abar{display:grid;grid-template-columns:minmax(0,1.25fr) 1fr 46px;gap:10px;align-items:center;font-size:13.5px;padding:6px 0}.abar i{height:8px;border-radius:8px;background:var(--s2);overflow:hidden;display:block}.abar u{display:block;height:100%;border-radius:8px}.abar b{text-align:right}</style>\n</head>")
+    # corrections d'écrans : dividendes sans l'actif, prix réels, textes de l'ancienne version Mac
+    html = remplacer(html, "s+d.per*C.pos[d.a].qty", "s+d.per*(C.pos[d.a]?.qty||0)")
+    html = remplacer(html, "DIVCAL.map(d=>{const a=S.assets[d.a]", "DIVCAL.filter(d=>S.assets[d.a]&&d.d>=today()).map(d=>{const a=S.assets[d.a]")
+    html = remplacer(html, "${d.per.toLocaleString('fr-FR')} €/action", "${eur(d.per)} par action")
+    html = remplacer(html, "function nextDiv(){const n=DIVCAL.find(d=>d.d>=today())", "function nextDiv(){const n=DIVCAL.find(d=>d.d>=today()&&S.assets[d.a])||DIVCAL.find(d=>d.d>=today())")
+    html = remplacer(html, "const short=s=>s", "const short=s=>({bitcoin:'BTC',ethereum:'ETH',solana:'SOL',ripple:'XRP',binancecoin:'BNB',cardano:'ADA',dogecoin:'DOGE',chainlink:'LINK','avalanche-2':'AVAX',polkadot:'DOT'})[s]||s")
+    d = html.index('   <div class="li" style="margin-top:12px;padding:12px 0 0;border-top:1px solid var(--line);background:none"><div class="m"><b>Alertes envoyées par le cloud')
+    f = html.index("</div>`},", html.index("Sur cet ordinateur.", d))
+    html = html[:d] + "</div>" + html[f + 6:]
+    d = html.index("L'alerte part seulement quand deux conditions"); f = html.index("</p>", d)
+    html = html[:d] + "Tu es prévenu quand une crypto atteint ton seuil, ou passe en « Zone d'achat » ou « Reprise ». Même appli fermée, une seule fois par épisode." + html[f:]
+    html = remplacer(html, "${lines('Seuil d\\'alerte.')}", "${lines('Seuil de l\\'indicateur.')}")
+    html = remplacer(html, 'class="tog" data-act="weeklytog"', 'class="tog ${S.settings.weekly!==false?\'actif\':\'\'}" data-act="weeklytog"')
+    html = remplacer(html, "<small>Attendre ?</small>", "<small>Baisse proche ?</small>")
+    html = remplacer(html, "＋ J'en possède déjà", "＋ Ma position")
+    html = remplacer(html, "Le cadran actuel, pour comparer", "Un cadran de montre")
+    html = remplacer(html, "Anneaux en 3D, un satellite par actif", "La planète 3D, un satellite par actif")
+    html = remplacer(html, "Noir et orange, ton style actuel", "Noir simple, sans effets")
+    html = re.sub(r"\.slice\(0,3\)\)(\.slice\(0,3\))?\}</span>", ".slice(0,4))}</span>", html)
+    html = html.replace("esc(short(c[0])).slice(0,3)", "esc(c[5]||short(c[0])).slice(0,4)")
     # scène 3D et mouvements liés au défilement
-    css = (ICI / "src" / "dynamique.css").read_text(encoding="utf-8")
+    css = "".join((ICI / "src" / f).read_text(encoding="utf-8") for f in ("dynamique.css", "habillage.css"))
     i = html.index("</head>")
     html = html[:i] + "<style>\n" + css + "</style>\n" + html[i:]
     html = remplacer(html, '<div id="view"></div>', '<div id="view"></div>\n    <button id="minitot" type="button" aria-label="Revenir en haut"></button>')
@@ -77,6 +97,7 @@ def main(src):
     html = remplacer(html, ancre, "<h3 class=\"sec rv\">${lines('Mouvements 3D.')}</h3><div class=\"m3d rv\">${[['oui','Animés'],['fige','Calmes'],['non','Sans 3D']].map(([k,t])=>`<button data-m3d=\"${k}\" class=\"${m3d()===k?'on':''}\">${t}</button>`).join('')}</div>\n  " + ancre)
     html = remplacer(html, "</body>", '<script src="scene3d.js" defer></script>\n</body>')
     html = re.sub(r"'Accès et sécurité'", "'Données et sauvegarde'", html)
+    html = re.sub(r"eur\(c\[3\]\)", "(c[3]?eur(c[3]):'—')", html)
     restes = [m.start() for m in re.finditer(r"\bMac\b", html)]
     SITE.mkdir(exist_ok=True)
     (SITE / "index.html").write_text(html, encoding="utf-8")
