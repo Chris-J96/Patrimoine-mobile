@@ -74,7 +74,7 @@ def main(src):
     f = html.index("</div>`},", html.index("Sur cet ordinateur.", d))
     html = html[:d] + "</div>" + html[f + 6:]
     d = html.index("L'alerte part seulement quand deux conditions"); f = html.index("</p>", d)
-    html = html[:d] + "Tu es prévenu quand une crypto atteint ton seuil, ou passe en « Zone d'achat » ou « Reprise ». Même appli fermée, une seule fois par épisode." + html[f:]
+    html = html[:d] + "Tu es prévenu quand une crypto atteint ton seuil, ou passe à un prix bas ou touche un palier d'achat. Même appli fermée, une seule fois par épisode." + html[f:]
     html = remplacer(html, "${lines('Seuil d\\'alerte.')}", "${lines('Seuil de l\\'indicateur.')}")
     html = remplacer(html, 'class="tog" data-act="weeklytog"', 'class="tog ${S.settings.weekly!==false?\'actif\':\'\'}" data-act="weeklytog"')
     html = remplacer(html, "<small>Attendre ?</small>", "<small>Baisse proche ?</small>")
@@ -84,6 +84,21 @@ def main(src):
     html = remplacer(html, "Noir et orange, ton style actuel", "Noir simple, sans effets")
     html = re.sub(r"\.slice\(0,3\)\)(\.slice\(0,3\))?\}</span>", ".slice(0,4))}</span>", html)
     html = html.replace("esc(short(c[0])).slice(0,3)", "esc(c[5]||short(c[0])).slice(0,4)")
+    # un seul avis partout : le niveau de prix
+    d = html.index('<div class="li tap" data-go="signal" data-k="${k}">${icon(S.assets[k])}'); f = html.index("`).join('')||'<p class=\"mute\">Premier calcul en cours…", d)
+    html = html[:d - 1] + "ligneMarche(k,s)" + html[f + 1:]
+    d = html.index("${b?tile('signal','Le bon moment'"); f = html.index("\n", d)
+    html = html[:d] + "${tuileQuoi()}" + html[f:]
+    html = remplacer(html, "${tile('bilan','Fiable ?',B?pc0(B.avg):'Voir',B?`à ${B.s}/8 vs mensuel`:'bilan 8 mois',B&&B.avg<0?'var(--up)':'')}", "${tuileBas()}", 2)
+    html = remplacer(html, "${S.signals?.[id]?`<div class=\"card tap rv mini", "${carteNiveau(id)}${S.signals?.[id]?`<div class=\"card tap rv mini")
+    html = remplacer(html, "Indicateur d'opportunité", "Signaux court terme")
+    d = html.index("head=v==='buy'?'<b style="); f = html.index(";", html.index("'Indicateur crypto · '", d))
+    html = html[:d] + "head='Signaux court terme · '" + html[f:]
+    html = remplacer(html, '<span class="t">Le bon moment</span>', '<span class="t">Signaux court terme</span>')
+    html = remplacer(html, "const V=v0==='buy'?['Acheter','var(--up)','hot']:v0==='soon'?[`Dans ≈ ${r.timing.wait} j`,'var(--warn)','warm']:['Attendre','var(--mute)',''];", "const V=r.pos>=6?['Favorables','var(--up)','hot']:r.pos>=4?['Partagés','var(--warn)','']:['Faibles','var(--mute)',''];")
+    html = remplacer(html, "vr(s)==='buy'?' <span style=\"color:var(--up)\">●</span>':vr(s)==='soon'?' <span style=\"color:var(--warn)\">●</span>':''", "''")
+    d = html.index('<div class="duo rv" style="margin-top:12px">\n   <div class="card"><small>Baisse proche ?'); f = html.index("</div>\n", d + 60)
+    html = html[:d] + "${carteNiveau(k)}<div class=\"duo rv\" style=\"margin-top:12px;grid-template-columns:1fr\">\n" + html[f + 7:]
     # scène 3D et mouvements liés au défilement
     css = "".join((ICI / "src" / f).read_text(encoding="utf-8") for f in ("dynamique.css", "habillage.css"))
     i = html.index("</head>")

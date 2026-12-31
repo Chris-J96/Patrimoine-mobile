@@ -7,7 +7,7 @@ function scene3D(el,name,params){try{habille(el)}catch(e){console.warn(e)}der3d=
   const orb=name==='home'?el.querySelector('.orb'):null,pos=()=>{const dn=el.querySelector('.done svg');if(dn){const a=dn.getBoundingClientRect(),b=$('#view').getBoundingClientRect();return a.top-b.top+a.height/2}const o=el.querySelector('.orb');return o?o.offsetTop+o.offsetHeight/2-15:180};
   const seul=name==='asset'?S.assets[params?.id]?.s:name==='signal'?S.assets[params?.k]?.s:name==='coin'?params?.id:null;
   const col=name==='coin'?anaCol(params?.id):name==='asset'?S.assets[params?.id]?.col||accent:accent,gris=/^#(8a8a90|3a3a40|555)$/i.test(col);
-  const ok=ANA?ANA.cryptos.filter(x=>x.etat==='repli'||x.etat==='reprise').length/ANA.cryptos.length:0;
+  const ok=ANA?ANA.cryptos.filter(x=>bonPrix(x)&&!x.fragile).length/ANA.cryptos.length:0;
   app.classList.toggle('sans3d',m3d()==='non'||(name==='home'&&!orb));
   p.figer(m3d()==='fige');p.ecran(name,{rows,accent,couleur:gris?accent:col,seul,ouvert:ok,taille:Math.max(.85,Math.min(1.12,1+(C.gain/(C.inv||1))/2)),y:pos(),mesure:pos},el)}
 addEventListener('p3d',()=>{if(der3d&&der3d[0].isConnected)scene3D(...der3d)});

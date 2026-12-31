@@ -1,9 +1,9 @@
 """Analyse poussée des 10 plus grosses cryptos cotées en dollars sur Crypto.com (données publiques uniquement).
 
-Pour chaque crypto : tendance, creux récent, zones d'achat, probabilités simulées et état selon des règles fixes.
-reperes.json contient les résultats historiques (cycles du bitcoin, fiabilité des règles), calculés une fois.
+Le niveau de prix est la baisse depuis le record, comparée à tout le passé de la crypto : c'est le repère qui a le mieux
+annoncé les gains à un an dans les tests. reperes.json contient ce passé et la fiabilité mesurée de chaque niveau.
 """
-import json, os, time
+import calendar, json, os, time
 
 import numpy as np
 
@@ -15,6 +15,7 @@ SECOURS = [("bitcoin", "BTC", "Bitcoin"), ("ethereum", "ETH", "Ethereum"), ("rip
            ("hyperliquid", "HYPE", "Hyperliquid"), ("dogecoin", "DOGE", "Dogecoin"), ("chainlink", "LINK", "Chainlink"),
            ("cardano", "ADA", "Cardano"), ("stellar", "XLM", "Stellar"), ("bitcoin-cash", "BCH", "Bitcoin Cash")]
 SOMMET_BTC = "2025-10-06"
+FOURCHETTE = .05  # testé : le prix reste dans la fourchette à 30 jours 78 % du temps
 
 
 def bougies(sym, pages=1):
@@ -35,7 +36,7 @@ def classement():
     cotes = {x["i"] for x in http_json(CDC + "get-tickers")["result"]["data"]}
     try:
         m = cg("/coins/markets", {"vs_currency": "usd", "order": "market_cap_desc", "per_page": 50, "page": 1})
-        l = [(c["id"], c["symbol"].upper(), c["name"], c.get("ath_change_percentage")) for c in m
+        l = [(c["id"], c["symbol"].upper(), c["name"], c.get("ath_date")) for c in m
              if c["symbol"].upper() not in STABLES and c["symbol"].upper() + "_USD" in cotes]
         if len(l) >= 10:
             return l[:10]
@@ -44,89 +45,106 @@ def classement():
     return [(*c, None) for c in SECOURS]
 
 
-def rsi(c, n=14):
-    d = np.diff(c)
-    up = dn = 0.0
-    for v in d:
-        up += (max(v, 0) - up) / n
-        dn += (max(-v, 0) - dn) / n
-    return 100 - 100 / (1 + up / dn) if dn else 100.0
+def simuler(c, jours=90, n=8000, bloc=10):
+    """Trajectoires possibles, sans supposer de hausse ni de baisse.
 
-
-def simuler(c, jours, n=8000, bloc=10):
-    """Simulation par blocs de 10 jours tirés des 24 derniers mois (au plus), sans tendance."""
+    Mouvements des 24 derniers mois, remis à l'échelle de l'agitation actuelle, qui revient peu à peu vers la normale.
+    """
     r = np.diff(np.log(c))[-730:]
     r = r - r.mean()
-    g = np.random.default_rng(7)
-    deb = g.integers(0, len(r) - bloc + 1, (n, jours // bloc))
-    chemins = np.cumsum(r[deb[:, :, None] + np.arange(bloc)].reshape(n, -1), axis=1)
-    return np.exp(chemins.min(axis=1)), np.exp(chemins.max(axis=1))
+    v, x = np.empty(len(r)), float((r[:30] ** 2).mean())
+    for i, y in enumerate(r):  # agitation estimée avec le passé seulement
+        v[i] = x
+        x += (y * y - x) * 2 / 46
+    v = np.maximum(np.sqrt(v), .3 * r.std())
+    z = r / v
+    z /= z.std()
+    w = np.exp(-np.arange(jours) / 60)
+    ech = np.sqrt(w * x + (1 - w) * r.var())
+    deb = np.random.default_rng(7).integers(0, len(z) - bloc + 1, (n, jours // bloc))
+    return np.exp(np.cumsum(z[deb[:, :, None] + np.arange(bloc)].reshape(n, -1) * ech, axis=1))
 
 
-def fiche(b, taux):
+def fiche(b, taux, rep, record, ancien, maintenant):
+    """État d'une crypto. rep : son passé (reperes.json) ; record : date du record absolu ; ancien : fiche précédente."""
     h, l, c = (np.array([x[i] for x in b]) for i in (1, 2, 3))
-    p = c[-1]
-    mm = np.convolve(c, np.ones(50) / 50, "valid")  # mm[-1] = moyenne 50 jours actuelle
-    creux = l[-63:-3].min()  # plus bas des 60 jours, hors 3 derniers
-    ab = c[-3:] > mm[-3:]
-    if p < creux:
-        etat = "casse"
-    elif ab.all():
-        etat = "tendu" if p > mm[-1] * 1.25 else "reprise"
-    elif p <= creux * 1.10:
-        etat = "repli"
-    elif p > mm[-1] * .97:
-        etat = "proche"
+    p = float(c[-1])
+    e = lambda v: float(f"{float(v) * taux:.6g}")
+    mm = np.convolve(c, np.ones(50) / 50, "valid")
+    ch = simuler(c)
+    bas, haut = ch.min(axis=1), ch.max(axis=1)
+    b30, h30 = ch[:, :30].min(axis=1), ch[:, :30].max(axis=1)
+    x = {"prix": e(p), "var90": round((p / c[-91] - 1) * 100, 1), "tendance": "hausse" if (c[-3:] > mm[-3:]).all() else "baisse" if (c[-3:] < mm[-3:]).all() else "hésite",
+         "mm50": e(mm[-1]), "jours": len(c), "courbe": [e(v) for v in c[-180:]],
+         "fourchette": [e(p * np.quantile(b30, FOURCHETTE)), e(p * np.quantile(h30, 1 - FOURCHETTE))],
+         "prev": {"bas50": e(p * np.quantile(bas, .5)), "bas25": e(p * np.quantile(bas, .25)), "haut50": e(p * np.quantile(haut, .5)), "haut25": e(p * np.quantile(haut, .75))}}
+    # paliers d'achat : gardés 7 jours pour qu'un ordre posé reste valable, refaits s'ils sont dépassés
+    a = ancien or {}
+    if a.get("paliers") and maintenant - a.get("paliers_ts", 0) < 7 * 86400 and x["prix"] > a["paliers"][1] and x["prix"] < a["paliers"][0] * 1.35:
+        x["paliers"], x["paliers_ts"] = a["paliers"], a["paliers_ts"]
     else:
-        etat = "attendre"
-    croise = None  # date de passage si le prix reste stable
-    if p < mm[-1]:
-        s = list(c[-50:])
-        for j in range(1, 61):
-            s.append(p)
-            if np.mean(s[-50:]) <= p:
-                croise = j
-                break
-    proba = {}
-    for j in (30, 90):
-        mi, mx = simuler(c, j)
-        proba[str(j)] = {"repli": round(float((p * mi <= creux * 1.10).mean()) * 100), "creux": round(float((p * mi <= creux).mean()) * 100),
-                         "panique": round(float((p * mi <= creux * .93).mean()) * 100), "mm50": round(float((p * mx >= mm[-1]).mean()) * 100)}
-    e = lambda v: float(f"{v * taux:.6g}")
-    return {"etat": etat, "prix": e(p), "mm50": e(mm[-1]), "creux": e(creux), "repli": [e(creux), e(creux * 1.10)],
-            "panique": [e(creux * .855), e(creux * .93)], "rebond": round((p / creux - 1) * 100, 1), "ecart_mm50": round((p / mm[-1] - 1) * 100, 1),
-            "var90": round((p / c[-91] - 1) * 100, 1), "rsi": round(rsi(c[-250:])), "clotures": int(ab.sum()), "croise": croise, "proba": proba, "jours": len(c),
-            "courbe": [e(v) for v in c[-180:]], "moyenne": [e(v) for v in mm[-180:]] if len(mm) >= 180 else [None] * (min(180, len(c)) - len(mm)) + [e(v) for v in mm]}
+        x["paliers"], x["paliers_ts"] = [x["prev"]["bas50"], x["prev"]["bas25"]], maintenant
+    x["chances"] = [round(float((e(p) * bas <= v).mean()) * 100) for v in x["paliers"]]
+    if not rep:
+        return {**x, "etat": "court", "fragile": False}
+    pic = max(rep["pic"], float(h.max()))
+    baisse = p / pic - 1
+    rang = float(np.interp(baisse, rep["baisses"], np.linspace(0, 1, len(rep["baisses"]))))
+    etat = "bas" if rang < .25 else "plutot" if rang < .5 else "moyen" if rang < .75 else "cher"
+    age = (maintenant - calendar.timegm(time.strptime((record or rep["pic_date"])[:10], "%Y-%m-%d"))) / 31557600
+    return {**x, "etat": etat, "rang": round(rang * 100), "baisse": round(baisse * 100), "fragile": age > 3, "record": (record or rep["pic_date"])[:4],
+            "passe": {k: rep[k] for k in ("gagnants", "med", "depuis", "semaines")}}
 
 
-def analyser(taux):
-    """taux : valeur d'un dollar en euros."""
+def suivre(suivi, cryptos, bougies_par, maintenant):
+    """Note la fourchette à 30 jours une fois par semaine, puis vérifie si le prix y est resté."""
+    suivi = {"attente": [], "ok": 0, "total": 0, **(suivi or {})}
+    reste = []
+    for t, s, bas, haut in suivi["attente"]:
+        if maintenant - t < 30 * 86400:
+            reste.append([t, s, bas, haut])
+        elif s in bougies_par:
+            f = [k for k in bougies_par[s] if t + 86400 <= k[0] <= t + 30 * 86400]
+            if f:
+                suivi["total"] += 1
+                suivi["ok"] += int(min(k[2] for k in f) >= bas and max(k[1] for k in f) <= haut)
+    if not reste or maintenant - max(k[0] for k in reste) > 7 * 86400 - 3600:
+        reste += [[maintenant, x["s"], *x["fourchette_usd"]] for x in cryptos if x["etat"] != "court"]
+    return {**suivi, "attente": reste}
+
+
+def analyser(taux, ancien=None):
+    """taux : valeur d'un dollar en euros. ancien : analyse précédente (paliers en cours, suivi des prévisions)."""
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "reperes.json"), encoding="utf-8") as f:
         rep = json.load(f)
-    out = {"ts": int(time.time()), "cryptos": [], "erreurs": {}, "regles": rep["regles"], "ensemble": rep["ensemble"], "cycles": rep["cycles"]}
-    for i, s, nom, ath in classement():
+    ancien = ancien if (ancien or {}).get("v") == 2 else {}
+    avant, now, bg = {x["s"]: x for x in ancien.get("cryptos", [])}, int(time.time()), {}
+    out = {"v": 2, "ts": now, "cryptos": [], "erreurs": {}, "niveaux": rep["niveaux"], "cycles": rep["cycles"]}
+    for i, s, nom, record in classement():
         try:
-            b = bougies(s, 3)
+            b = bg[s] = bougies(s, 3)
             if len(b) < 120:
                 raise ValueError("historique trop court")
-            x = {"id": i, "s": s, "nom": nom, "sommet": None if ath is None else round(ath), **fiche(b, taux)}
-            if s in rep["par_crypto"]:
-                x["passe"] = rep["par_crypto"][s]
+            x = {"id": i, "s": s, "nom": nom, **fiche(b, taux, rep["par_crypto"].get(s), record, avant.get(s), now)}
+            x["fourchette_usd"] = [v / taux for v in x["fourchette"]]
             out["cryptos"].append(x)
             if s == "BTC":
-                t0 = time.mktime(time.strptime(SOMMET_BTC, "%Y-%m-%d"))
-                z = [k for k in b if k[0] >= t0 - 43200]
-                out["cycle"] = {"jour": len(z) - 1, "jour_creux": int(np.argmin([k[2] for k in z])),
-                                "pts": [round(k[3] / z[0][3] * 100, 1) for k in z[::7]]}
+                t0 = calendar.timegm(time.strptime(SOMMET_BTC, "%Y-%m-%d"))
+                z = [k for k in b if k[0] >= t0]
+                out["cycle"] = {"jour": len(z) - 1, "jour_creux": int(np.argmin([k[2] for k in z])), "pts": [round(k[3] / z[0][3] * 100, 1) for k in z[::7]]}
         except Exception as e:
             out["erreurs"][s] = str(e)
     if len(out["cryptos"]) < 5:
         raise RuntimeError(f"analyse incomplète : {out['erreurs']}")
+    out["suivi"] = suivre(ancien.get("suivi"), out["cryptos"], bg, now)
+    for x in out["cryptos"]:
+        del x["fourchette_usd"]
+    out["cryptos"].sort(key=lambda x: (x["etat"] == "court", x["fragile"]))  # solides d'abord, sinon par taille
     return out
 
 
 if __name__ == "__main__":
-    r = analyser(1 / 1.0706)
+    r = analyser(1 / 1.0642)
     for x in r["cryptos"]:
-        print(x["s"], x["etat"], x["prix"], x["mm50"], x["repli"], x["ecart_mm50"], x["croise"], x["proba"]["90"], x["jours"])
-    print(r["cycle"]["jour"], r["cycle"]["jour_creux"], r["erreurs"], len(json.dumps(r)))
+        print(x["s"], x["etat"], "FRAGILE" if x["fragile"] else "", x.get("rang"), x.get("baisse"), x["prix"], "paliers", x["paliers"], x["chances"], "30j", x["fourchette"], x["prev"], x["tendance"], x.get("record"))
+    print(r["cycle"]["jour"], r["cycle"]["jour_creux"], r["erreurs"], len(json.dumps(r)), r["suivi"]["attente"][:1])

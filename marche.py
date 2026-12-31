@@ -135,14 +135,14 @@ def main(force=False):
             out["bilan"] = nb
 
     # 3. Analyse poussée des 10 grosses cryptos de Crypto.com
-    if signaux or not out["analyse"]:
+    if signaux or (out["analyse"] or {}).get("v") != 2:
         try:
-            out["analyse"] = analyser(taux_eur("USD", fx))
+            out["analyse"] = analyser(taux_eur("USD", fx), old.get("analyse"))
         except Exception as e:
             out["erreurs"]["analyse"] = str(e)
     if out["analyse"]:
         try:
-            out["avis"] = prevenir(out["analyse"], out["avis"], now)
+            out["avis"] = prevenir(out["analyse"], out["avis"], now, out["prix"])
         except Exception as e:
             out["erreurs"]["avis"] = type(e).__name__  # jamais le détail : il pourrait contenir le sujet
 

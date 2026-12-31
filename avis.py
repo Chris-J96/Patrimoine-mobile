@@ -1,11 +1,11 @@
-"""Notification ntfy quand une crypto passe en « Zone d'achat » ou « Reprise », même appli fermée.
+"""Notification ntfy quand une crypto passe à un prix bas ou touche un palier d'achat, même appli fermée.
 
 Le sujet ntfy est lu dans le secret GitHub NTFY_TOPIC : il n'est jamais écrit dans le dépôt ni publié.
 """
 import json, os, urllib.request
 
 SERVEUR, REPOS = "https://ntfy.sh/", 5 * 86400  # pas deux fois le même avis pour une crypto en 5 jours
-TITRES = {"repli": "{nom} : zone d'achat atteinte", "reprise": "{nom} : reprise confirmée"}
+BON_PRIX = ("bas", "plutot")
 
 
 def euros(v):
@@ -18,20 +18,35 @@ def envoyer(sujet, titre, message, etiquette):
     urllib.request.urlopen(urllib.request.Request(SERVEUR, data=corps, headers={"Content-Type": "application/json"}), timeout=15).read()
 
 
-def prevenir(analyse, avis, maintenant, envoi=envoyer):
-    """avis : ce qui a déjà été envoyé. Renvoie la version à jour."""
+def prevenir(analyse, avis, maintenant, prix=None, envoi=envoyer):
+    """avis : ce qui a déjà été envoyé. prix : cours du moment, vérifiés toutes les 30 minutes. Renvoie la version à jour."""
     sujet = os.environ.get("NTFY_TOPIC", "").strip()
     avis = {"etats": {}, "envois": {}, "actif": False, **(avis or {})}
     if not sujet:
         return avis
     if not avis["actif"]:
-        envoi(sujet, "Patrimoine : alertes activées", "Tu seras prévenu quand une crypto passe en zone d'achat ou en reprise.", "white_check_mark")
+        envoi(sujet, "Patrimoine : alertes activées", "Tu seras prévenu quand une crypto passe à un prix bas ou touche un palier d'achat.", "white_check_mark")
         avis["actif"] = True
+
+    def une_fois(cle, titre, message):
+        if maintenant - avis["envois"].get(cle, 0) > REPOS:
+            envoi(sujet, titre, message, "bell")
+            avis["envois"][cle] = maintenant
+
     for x in analyse["cryptos"]:
         s, e = x["s"], x["etat"]
-        if e in TITRES and x["jours"] >= 365 and avis["etats"].get(s) != e and maintenant - avis["envois"].get(f"{s}:{e}", 0) > REPOS:
-            suite = f"Plus bas possible : {euros(x['panique'][1])}" if e == "repli" else f"Annulé sous {euros(x['mm50'])}"
-            envoi(sujet, TITRES[e].format(nom=x["nom"]), f"Une première part est possible · Prix : {euros(x['prix'])}\n{suite}", "bell")
-            avis["envois"][f"{s}:{e}"] = maintenant
+        if x["fragile"] or e not in BON_PRIX + ("moyen",):
+            avis["etats"][s] = e
+            continue
+        p = (prix or {}).get(x["id"], {}).get("price") or x["prix"]
+        a, b = x["paliers"]
+        if e in BON_PRIX and avis["etats"].get(s) in ("moyen", "cher"):
+            une_fois(f"{s}:bas", f"{x['nom']} : prix bas", f"Une première part est possible · Prix : {euros(p)}\nOrdres suivants : {euros(a)} et {euros(b)}")
+        if p <= b:
+            une_fois(f"{s}:2:{x['paliers_ts']}", f"{x['nom']} : 2e palier touché", f"Prix : {euros(p)} · Ordre prévu à {euros(b)}")
+            avis["envois"][f"{s}:1:{x['paliers_ts']}"] = maintenant
+        elif p <= a:
+            une_fois(f"{s}:1:{x['paliers_ts']}", f"{x['nom']} : 1er palier touché", f"Prix : {euros(p)} · Ordre prévu à {euros(a)}\nPalier suivant : {euros(b)}")
         avis["etats"][s] = e
+    avis["envois"] = {k: t for k, t in avis["envois"].items() if maintenant - t < 60 * 86400}
     return avis
