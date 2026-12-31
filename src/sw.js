@@ -1,8 +1,8 @@
 /* Patrimoine (téléphone) : garde l'appli et les dernières données de marché pour l'ouvrir sans réseau.
-   Réseau d'abord (4 s max), copie locale sinon. Tes données perso ne passent pas par ici : elles sont dans le stockage local. */
-const CACHE = 'patrimoine-mobile-v2';
+   Réseau d'abord (4 s max), copie locale sinon. Les données perso ne passent pas par ici. */
+const CACHE = 'patrimoine-mobile-v3';
 const BASE = new URL('./', self.location).pathname;
-const FILES = ['', 'index.html', 'mobile.js', 'scene3d.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'marche.json'].map(f => BASE + f);
+const FILES = ['', 'index.html', 'mobile.js', 'compte.js', 'scene3d.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'marche.json'].map(f => BASE + f);
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.filter(f => !f.endsWith('marche.json')))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);

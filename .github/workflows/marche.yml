@@ -39,6 +39,16 @@ jobs:
           COINGECKO_API_KEY: ${{ secrets.COINGECKO_API_KEY }}
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: python marche.py ${{ inputs.force && '--force' || '' }}
+      - name: Garder le service de comptes éveillé
+        continue-on-error: true
+        run: |
+          python - <<'FIN'
+          import json, urllib.request
+          c = json.load(open("comptes.json"))
+          if c["url"]:
+              r = urllib.request.Request(c["url"] + "/rest/v1/rpc/reveil", b"{}", {"apikey": c["key"], "Content-Type": "application/json"})
+              print(urllib.request.urlopen(r, timeout=15).status)
+          FIN
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

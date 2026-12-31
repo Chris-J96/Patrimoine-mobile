@@ -1,5 +1,5 @@
 /* Patrimoine sur téléphone : remplace le serveur du Mac.
-   Tes données (positions, achats, réglages) restent dans ce téléphone (stockage local du navigateur).
+   Tes données (positions, achats, réglages) sont dans ce téléphone ; avec un compte, une copie chiffrée est gardée en ligne (compte.js).
    Seules les données de marché publiques viennent d'Internet : marche.json (calculé par GitHub) et CoinGecko. */
 (() => {
   const KEY = 'patrimoine-mobile', MKEY = 'patrimoine-marche', SERVER_KEYS = ['prices', 'signals', 'notified'];
@@ -27,9 +27,10 @@
   }
   function load() {
     try { const s = JSON.parse(localStorage.getItem(KEY)); if (valid(s)) return fill(s); } catch {}
-    return clone(DEFAULT);
+    return window.COMPTE?.actif ? neuf() : clone(DEFAULT);
   }
-  function store(s) { localStorage.setItem(KEY, JSON.stringify(s)); }
+  function neuf() { const s = clone(DEFAULT); delete s.assets.wpea; delete s.assets.tte; delete s.assets.sol; return s; }
+  function store(s) { if (window.COMPTE?.verrou) return; localStorage.setItem(KEY, JSON.stringify(s)); window.COMPTE?.change(); }
   try { navigator.storage?.persist?.(); } catch {}
 
   const reply = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { 'Content-Type': 'application/json' } });
@@ -164,6 +165,7 @@
 
   /* sauvegarde : un fichier .json à garder (Fichiers, iCloud…) et à réimporter si besoin */
   window.PATMOBILE = {
+    neuf,
     async cours() { return (await marche()).prix || {}; },
     async exporter() {
       const s = load(); delete s.signals;

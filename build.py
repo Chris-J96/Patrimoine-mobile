@@ -1,7 +1,7 @@
 """Construit l'appli téléphone (site/) à partir de l'appli du Mac (index.html) : même écrans, sans serveur.
 Usage : python build.py chemin/vers/index.html
 """
-import hashlib, pathlib, re, shutil, sys
+import hashlib, json, pathlib, re, shutil, sys
 
 ICI = pathlib.Path(__file__).resolve().parent
 SITE = ICI / "site"
@@ -14,16 +14,16 @@ def remplacer(html, ancien, nouveau, compte=1):
     return html.replace(ancien, nouveau)
 
 
-NET = r"""scr.net={html:()=>{const i=window.PATMOBILE?.info()||{};
-  return `<div class="top rv">${back}<span class="t">Données et sauvegarde</span><span style="width:42px"></span></div><h1 class="title rv">${lines('Ton téléphone.\nTes données.\nPersonne d\'autre.')}</h1>
-  <p class="mute rv" style="font-size:14px">Tes positions, achats et réglages sont enregistrés uniquement dans ce téléphone. Internet ne sert qu'à récupérer les cours et l'indicateur, qui sont des données publiques.</p>
+NET = r"""scr.net={html:()=>{const i=window.PATMOBILE?.info()||{},k=window.COMPTE?.info();
+  return `<div class="top rv">${back}<span class="t">Données et sauvegarde</span><span style="width:42px"></span></div><h1 class="title rv">${lines(k?'Tes données.\nTon compte.\nPersonne d\'autre.':'Ton téléphone.\nTes données.\nPersonne d\'autre.')}</h1>
+  <p class="mute rv" style="font-size:14px">${k?'Tes positions, achats et réglages sont dans ce téléphone. Une copie chiffrée est gardée en ligne : seul ton mot de passe permet de la lire.':'Tes positions, achats et réglages sont enregistrés uniquement dans ce téléphone. Internet ne sert qu\'à récupérer les cours et l\'indicateur, qui sont des données publiques.'}</p>
   <div class="card rv sauve"><span class="ic pic">${ico('donnees')}</span><div><b>${i.tx||0} opérations</b><small>et ${i.assets||0} actifs, sur cet appareil</small></div></div>
   <h3 class="sec rv">${lines('Sauvegarde.')}</h3>
   <div class="card rv"><p style="margin:0 0 12px;font-size:14px">Garde une copie dans Fichiers ou iCloud Drive, par exemple une fois par mois. Si tu changes de téléphone ou effaces Safari, tu la réimportes ici.</p>
    <button class="btn acc full" id="mexp">Exporter une sauvegarde</button>
    <label class="btn full" style="margin-top:10px;display:flex;justify-content:center;cursor:pointer">Importer une sauvegarde<input type="file" id="mimp" accept=".json,application/json" style="display:none"></label>
-   <p class="hint" style="margin:10px 0 0">L'import remplace les données actuelles de ce téléphone.</p></div>
-  <h3 class="sec rv">${lines('Protections.')}</h3><div class="list rv">${['Aucun identifiant bancaire stocké','Aucune donnée perso envoyée sur Internet','Fonctionne sans le Mac','Sans réseau : dernières données gardées'].map(t=>`<div class="li"><div class="m"><b>${t}</b></div><span class="up">✓</span></div>`).join('')}</div>`},
+   <p class="hint" style="margin:10px 0 0">L'import remplace les données actuelles${k?' de ton compte':' de ce téléphone'}.</p></div>
+  <h3 class="sec rv">${lines('Protections.')}</h3><div class="list rv">${['Aucun identifiant bancaire stocké',k?'Copie en ligne chiffrée sur ton téléphone':'Aucune donnée perso envoyée sur Internet','Fonctionne sans le Mac','Sans réseau : dernières données gardées'].map(t=>`<div class="li"><div class="m"><b>${t}</b></div><span class="up">✓</span></div>`).join('')}</div>`},
   after:el=>{el.querySelector('#mexp').onclick=async()=>{try{toast('Sauvegarde '+await window.PATMOBILE.exporter())}catch(e){toast('Échec : '+e.message)}};
     el.querySelector('#mimp').onchange=async ev=>{const f=ev.target.files?.[0];if(!f)return;try{const r=window.PATMOBILE.importer(await f.text());toast(`Import réussi : ${r.assets} actifs, ${r.tx} opérations`);setTimeout(()=>location.reload(),900)}catch(e){toast('Import impossible : '+e.message)}}}};
 
@@ -46,7 +46,9 @@ setTimeout(weeklyPhone,6000);
 
 def main(src):
     html = pathlib.Path(src).read_text(encoding="utf-8")
-    html = remplacer(html, '<meta charset="utf-8">', '<meta charset="utf-8">\n<script src="mobile.js"></script>')
+    # adresse et clé publique du service de comptes (vides : pas de comptes). La clé publique est faite pour être visible.
+    cloud = json.dumps(json.loads((ICI / "comptes.json").read_text(encoding="utf-8")))
+    html = remplacer(html, '<meta charset="utf-8">', '<meta charset="utf-8">\n<script>window.PATCLOUD=' + cloud + '</script>\n<script src="compte.js"></script>\n<script src="mobile.js"></script>')
     for a in ("manifest.webmanifest", "icon-192.png", "icon-180.png"):
         html = remplacer(html, f'href="/{a}"', f'href="{a}"')
     html = remplacer(html, "register('/sw.js')", "register('sw.js')")
@@ -59,12 +61,15 @@ def main(src):
     html = remplacer(html, "Mac injoignable.</h1>", "Pas de réseau.</h1>")
     html = remplacer(html, "Le Mac est peut-être en veille, ou Tailscale est désactivé. ", "")
     i = html.rindex("\n}\n</script>")  # dans le bloc principal, pour accéder à S, compute, scr…
-    html = html[:i] + (ICI / "src" / "analyse.js").read_text(encoding="utf-8") + (ICI / "src" / "habillage.js").read_text(encoding="utf-8") + (ICI / "src" / "dynamique.js").read_text(encoding="utf-8") + HEBDO + html[i:]
+    html = html[:i] + (ICI / "src" / "analyse.js").read_text(encoding="utf-8") + (ICI / "src" / "habillage.js").read_text(encoding="utf-8") + (ICI / "src" / "dynamique.js").read_text(encoding="utf-8") + (ICI / "src" / "compte-ecran.js").read_text(encoding="utf-8") + HEBDO + html[i:]
     # accès à l'analyse poussée depuis l'onglet Marché
     ancre = "<h1 class=\"title rv\">${lines('Le bon\\nmoment.')}</h1>\n"
     html = remplacer(html, ancre, ancre + '  <div class="card tap rv mini" id="anaCard" data-go="analyse" style="margin-bottom:14px">${anaCard()}</div>\n  ${carteBourse()}\n')
     html = remplacer(html, "</head>", "<style>.abar{display:grid;grid-template-columns:minmax(0,1.25fr) 1fr 46px;gap:10px;align-items:center;font-size:13.5px;padding:6px 0}.abar i{height:8px;border-radius:8px;background:var(--s2);overflow:hidden;display:block}.abar u{display:block;height:100%;border-radius:8px}.abar b{text-align:right}</style>\n</head>")
     # corrections d'écrans : dividendes sans l'actif, prix réels, textes de l'ancienne version Mac
+    # un nouveau compte n'a encore rien au PEA : les deux enveloppes existent toujours, vides
+    html = remplacer(html, "function compute(){const pos={},plat={};", "function compute(){const pos={},plat={'PEA Boursorama':{cash:0,dep:0},'Crypto.com':{cash:0,dep:0}};")
+    html = remplacer(html, "${esc(S.assets[next.a].n)}", "${esc(S.assets[next.a]?.n||'')}")
     html = remplacer(html, "s+d.per*C.pos[d.a].qty", "s+d.per*(C.pos[d.a]?.qty||0)")
     html = remplacer(html, "DIVCAL.map(d=>{const a=S.assets[d.a]", "DIVCAL.filter(d=>S.assets[d.a]&&d.d>=today()).map(d=>{const a=S.assets[d.a]")
     html = remplacer(html, "${d.per.toLocaleString('fr-FR')} €/action", "${eur(d.per)} par action")
@@ -100,7 +105,7 @@ def main(src):
     d = html.index('<div class="duo rv" style="margin-top:12px">\n   <div class="card"><small>Baisse proche ?'); f = html.index("</div>\n", d + 60)
     html = html[:d] + "${carteNiveau(k)}<div class=\"duo rv\" style=\"margin-top:12px;grid-template-columns:1fr\">\n" + html[f + 7:]
     # scène 3D et mouvements liés au défilement
-    css = "".join((ICI / "src" / f).read_text(encoding="utf-8") for f in ("dynamique.css", "habillage.css"))
+    css = "".join((ICI / "src" / f).read_text(encoding="utf-8") for f in ("dynamique.css", "habillage.css", "compte.css"))
     i = html.index("</head>")
     html = html[:i] + "<style>\n" + css + "</style>\n" + html[i:]
     html = remplacer(html, '<div id="view"></div>', '<div id="view"></div>\n    <button id="minitot" type="button" aria-label="Revenir en haut"></button>')
@@ -116,10 +121,10 @@ def main(src):
     restes = [m.start() for m in re.finditer(r"\bMac\b", html)]
     SITE.mkdir(exist_ok=True)
     (SITE / "index.html").write_text(html, encoding="utf-8")
-    for f in ("mobile.js", "sw.js"):
+    for f in ("mobile.js", "compte.js", "sw.js"):
         shutil.copy(ICI / "src" / f, SITE / f)
     h = hashlib.sha256()
-    for f in ("index.html", "mobile.js", "sw.js", "scene3d.js"):
+    for f in ("index.html", "mobile.js", "compte.js", "sw.js", "scene3d.js"):
         h.update((SITE / f).read_bytes())
     (SITE / "version.json").write_text('{"v":"%s"}' % h.hexdigest()[:12], encoding="utf-8")
     print("Appli construite.", f"Mentions du Mac restantes : {len(restes)}")

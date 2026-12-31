@@ -3,6 +3,8 @@
 <head>
 <!-- app-shell -->
 <meta charset="utf-8">
+<script>window.PATCLOUD={"url": "https://rxntxtreuqbniteebocf.supabase.co", "key": "sb_publishable_0UBFOrMrn6ML26g4LmJUyw_S_p9Ygvp", "domaine": "chris-j96.github.io"}</script>
+<script src="compte.js"></script>
 <script src="mobile.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Patrimoine</title>
@@ -238,6 +240,16 @@ input[type=date]{-webkit-appearance:none;appearance:none;text-align:left}
 .crit{display:grid;grid-template-columns:1fr auto 34px;gap:10px;align-items:center;padding:9px 0;font-size:14px;border-bottom:1px solid var(--line)}.crit:last-of-type{border:0}.crit b{text-align:right}.crit em{font-style:normal;font-weight:700;text-align:right;font-size:15px}.crit em.mute{font-size:11px;font-weight:500}
 .pil{display:grid;grid-template-columns:132px 1fr;gap:12px;align-items:center;padding:8px 0;font-size:14px}.pb{display:block;position:relative;height:8px;border-radius:9px;background:rgba(255,255,255,.07)}.pb:after{content:"";position:absolute;left:50%;top:-3px;width:1px;height:14px;background:rgba(255,255,255,.35)}.pb u{position:absolute;top:0;height:8px;border-radius:9px}
 .nws{text-decoration:none;color:inherit}.nws .m b{white-space:normal;font-size:14px;font-weight:600;line-height:1.35}.nws .m small{white-space:normal}
+.ferme body{overflow:hidden}#porte{position:fixed;inset:0;z-index:9999;overflow:auto;background:radial-gradient(90% 50% at 80% 0,#2a1260 0,#0b0710 55%,#070609);color:#fff;font-family:inherit}
+#porte .po{position:relative;max-width:430px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 84px) 22px calc(env(safe-area-inset-bottom) + 40px)}
+#porte h1{font:800 46px/1 var(--fh);letter-spacing:-.045em;margin:0 0 26px}#porte .astre{position:absolute;right:22px;top:calc(env(safe-area-inset-top) + 62px);width:112px;height:112px;border-radius:50%;background:radial-gradient(circle at 32% 26%,#d9c6ff,#8b5cf6 34%,#3b1a86 68%,#12062e);box-shadow:0 0 70px #7c3aed88}
+#porte .astre:after{content:"";position:absolute;inset:38% -26%;border:1.5px solid #b79bff77;border-radius:50%;transform:rotate(-18deg)}
+#porte label{display:block;font-size:14px;color:#c9c4d4;margin:0 0 16px}#porte input:not([type=checkbox]){display:block;width:100%;box-sizing:border-box;margin-top:7px;padding:15px 16px;border-radius:16px;border:1px solid #ffffff22;background:#ffffff0d;color:#fff;font:500 17px inherit;font-family:inherit}#porte input:focus{outline:2px solid #9b75ff;border-color:transparent}
+#porte .oeil{position:relative;display:block}#porte .oeil input{padding-right:84px!important}#porte .oeil button{position:absolute;right:6px;bottom:5px;height:44px;padding:0 12px;background:none;border:0;color:#c4adff;font:600 14px inherit;font-family:inherit}
+#porte .rep{display:flex;gap:12px;align-items:center;color:#fff}#porte .rep input{width:22px;height:22px;accent-color:#8b5cf6;flex:none}#porte .av,#porte .inf{font-size:14px;line-height:1.45;color:#e7e2f1;background:#8b5cf622;border:1px solid #8b5cf655;border-radius:16px;padding:12px 14px;margin:0 0 16px}
+#porte .er{color:#ff8a8a;font-size:15px;margin:0 0 12px;min-height:20px}#porte .btn{min-height:54px}#porte .ch,#porte .sans{display:block;width:100%;min-height:48px;margin-top:8px;background:none;border:0;color:#c4adff;font:600 15px inherit;font-family:inherit}#porte .sans{color:#a9a3b5;font-weight:500}#porte .pi{text-align:center;font-size:13px;color:#a9a3b5;margin:18px 0 0}
+#porte .qu{position:fixed;inset:0;display:grid;place-items:center;padding:22px;background:#000b}#porte .qu .card{max-width:380px;background:#17131f;padding:22px}#porte .qu p{font-size:15px;color:#c9c4d4}#porte .qu .btn+.btn{margin-top:10px}
+#porte .btn.acc{background:linear-gradient(180deg,#a27bff,#7440e0);color:#fff;box-shadow:0 10px 34px #7c3aed66}
 </style>
 </head>
 <body>
@@ -528,7 +540,7 @@ function keepDraft(){try{if(draft&&draft.lines.length)localStorage.setItem(DKEY,
 function loadDraft(){try{const d=JSON.parse(localStorage.getItem(DKEY)||'null');if(d&&d.m===today().slice(0,7)&&d.draft?.lines?.length)return d.draft}catch{}return null}
 function snapshot(){const d=today(),c=compute(),e={date:d,value:+c.total.toFixed(2),invested:+c.inv.toFixed(2)},i=S.history.findIndex(x=>x.date===d);if(i>=0)S.history[i]=e;else S.history.push(e);S.history.sort((a,b)=>a.date.localeCompare(b.date))}
 function commit(){snapshot();save()}
-function compute(){const pos={},plat={};
+function compute(){const pos={},plat={'PEA Boursorama':{cash:0,dep:0},'Crypto.com':{cash:0,dep:0}};
   for(const [id,a] of Object.entries(S.assets)){pos[id]={id,a,qty:0,cost:0,div:0,ops:[]};plat[a.plat]??={cash:0,dep:0}}
   for(const t of S.tx)if(t.a&&!pos[t.a])continue;
   for(const t of [...S.tx].sort((x,y)=>x.date.localeCompare(y.date))){const p=pos[t.a];if(t.a&&!p)continue;const pl=plat[t.plat||p?.a.plat]??={cash:0,dep:0};if(p)p.ops.push(t);
@@ -580,7 +592,7 @@ const homeA=()=>{const pea=C.plat['PEA Boursorama'],cr=C.plat['Crypto.com'];
   <button class="btn acc full rv" style="margin-top:16px" data-go="buy">⚡ Nouvel achat</button>
   </div><div>
   ${retain()}
-  <div class="card tap rv" data-go="divs" style="display:none"><div class="giant num"><span data-c="${days}" data-k="days" data-d="0">${days}</span><sup>jours</sup></div><div class="head">${lines('Avant ton\nprochain dividende.')}</div><p class="mute" style="margin:0;font-size:13px">${esc(S.assets[next.a].n)} · ${next.per.toLocaleString('fr-FR')} € par action, le ${dfr(next.d)}.</p></div>
+  <div class="card tap rv" data-go="divs" style="display:none"><div class="giant num"><span data-c="${days}" data-k="days" data-d="0">${days}</span><sup>jours</sup></div><div class="head">${lines('Avant ton\nprochain dividende.')}</div><p class="mute" style="margin:0;font-size:13px">${esc(S.assets[next.a]?.n||'')} · ${next.per.toLocaleString('fr-FR')} € par action, le ${dfr(next.d)}.</p></div>
   <h3 class="sec rv">${lines('Plus fortes lignes.')}<a data-go="wallet">Tout voir</a></h3>
   <div class="list rv">${C.rows.slice(0,3).map(r=>assetLi(r,`${qf(r.qty)} · ${esc(r.a.plat)}`)).join('')}</div></div></div>`};
 
@@ -752,16 +764,16 @@ scr.look={html:()=>`<div class="top rv">${back}<span class="t">Apparence</span><
   <h3 class="sec rv">${lines('Image principale.')}</h3><div class="list rv">${HEROS.map(([k,t,s])=>`<div class="li tap" data-act="sethero" data-hr="${k}"><div class="m"><b>${t}</b><small>${s}</small></div><span style="color:var(--acc)">${HERO()===k?'●':''}</span></div>`).join('')}</div>
   <h3 class="sec rv">${lines('Style.')}</h3><div class="list rv">${THEMES.map(([k,t,s])=>`<div class="li tap" data-act="settheme" data-th="${k}"><span class="ic" style="background:${{noir:'#0a0a0b',studio:'linear-gradient(180deg,#2a2a2f,#070708)',titane:'linear-gradient(135deg,#3b3f47,#16181c)',lave:'linear-gradient(135deg,#ff6a1a,#ff3d6e)',clair:'#f4f2ee'}[k]};border:1px solid var(--line)"></span><div class="m"><b>${t}</b><small>${s}</small></div><span style="color:var(--acc)">${THEME()===k?'●':''}</span></div>`).join('')}</div>`};
 
-scr.net={html:()=>{const i=window.PATMOBILE?.info()||{};
-  return `<div class="top rv">${back}<span class="t">Données et sauvegarde</span><span style="width:42px"></span></div><h1 class="title rv">${lines('Ton téléphone.\nTes données.\nPersonne d\'autre.')}</h1>
-  <p class="mute rv" style="font-size:14px">Tes positions, achats et réglages sont enregistrés uniquement dans ce téléphone. Internet ne sert qu'à récupérer les cours et l'indicateur, qui sont des données publiques.</p>
+scr.net={html:()=>{const i=window.PATMOBILE?.info()||{},k=window.COMPTE?.info();
+  return `<div class="top rv">${back}<span class="t">Données et sauvegarde</span><span style="width:42px"></span></div><h1 class="title rv">${lines(k?'Tes données.\nTon compte.\nPersonne d\'autre.':'Ton téléphone.\nTes données.\nPersonne d\'autre.')}</h1>
+  <p class="mute rv" style="font-size:14px">${k?'Tes positions, achats et réglages sont dans ce téléphone. Une copie chiffrée est gardée en ligne : seul ton mot de passe permet de la lire.':'Tes positions, achats et réglages sont enregistrés uniquement dans ce téléphone. Internet ne sert qu\'à récupérer les cours et l\'indicateur, qui sont des données publiques.'}</p>
   <div class="card rv sauve"><span class="ic pic">${ico('donnees')}</span><div><b>${i.tx||0} opérations</b><small>et ${i.assets||0} actifs, sur cet appareil</small></div></div>
   <h3 class="sec rv">${lines('Sauvegarde.')}</h3>
   <div class="card rv"><p style="margin:0 0 12px;font-size:14px">Garde une copie dans Fichiers ou iCloud Drive, par exemple une fois par mois. Si tu changes de téléphone ou effaces Safari, tu la réimportes ici.</p>
    <button class="btn acc full" id="mexp">Exporter une sauvegarde</button>
    <label class="btn full" style="margin-top:10px;display:flex;justify-content:center;cursor:pointer">Importer une sauvegarde<input type="file" id="mimp" accept=".json,application/json" style="display:none"></label>
-   <p class="hint" style="margin:10px 0 0">L'import remplace les données actuelles de ce téléphone.</p></div>
-  <h3 class="sec rv">${lines('Protections.')}</h3><div class="list rv">${['Aucun identifiant bancaire stocké','Aucune donnée perso envoyée sur Internet','Fonctionne sans le Mac','Sans réseau : dernières données gardées'].map(t=>`<div class="li"><div class="m"><b>${t}</b></div><span class="up">✓</span></div>`).join('')}</div>`},
+   <p class="hint" style="margin:10px 0 0">L'import remplace les données actuelles${k?' de ton compte':' de ce téléphone'}.</p></div>
+  <h3 class="sec rv">${lines('Protections.')}</h3><div class="list rv">${['Aucun identifiant bancaire stocké',k?'Copie en ligne chiffrée sur ton téléphone':'Aucune donnée perso envoyée sur Internet','Fonctionne sans le Mac','Sans réseau : dernières données gardées'].map(t=>`<div class="li"><div class="m"><b>${t}</b></div><span class="up">✓</span></div>`).join('')}</div>`},
   after:el=>{el.querySelector('#mexp').onclick=async()=>{try{toast('Sauvegarde '+await window.PATMOBILE.exporter())}catch(e){toast('Échec : '+e.message)}};
     el.querySelector('#mimp').onchange=async ev=>{const f=ev.target.files?.[0];if(!f)return;try{const r=window.PATMOBILE.importer(await f.text());toast(`Import réussi : ${r.assets} actifs, ${r.tx} opérations`);setTimeout(()=>location.reload(),900)}catch(e){toast('Import impossible : '+e.message)}}}};
 
@@ -1254,7 +1266,7 @@ function coinHTML(x){const L=anaLabel(x),T=anaAction(x),P=x.prev,ach=PARTS[x.eta
   <h3 class="sec">Prévision.</h3><div class="card">${svgPrix(x)}
    <p style="margin:14px 0 0;font-size:15px">D'ici 30 jours, le prix devrait rester entre <b class="num">${pr(x.fourchette[0])}</b> et <b class="num">${pr(x.fourchette[1])}</b>.</p><p class="hint">Cette fourchette a tenu 78 % du temps dans les tests. Zone violette : 3 mois à venir. Personne ne peut annoncer le jour exact d'un creux.</p></div>
   <h3 class="sec">Chances d'ici 3 mois.</h3><div class="card">${barre(`Descendre à ${pr(P.bas50)}`,50,'var(--up)')}${barre(`Descendre à ${pr(P.bas25)}`,25,'var(--up)')}${barre(`Monter à ${pr(P.haut50)}`,50)}${barre(`Monter à ${pr(P.haut25)}`,25)}<p class="hint">Les deux peuvent arriver dans les 3 mois. Tendance récente : ${x.tendance}.</p></div>`}
-function anaBudget(s,v){try{const o=JSON.parse(localStorage.getItem('patrimoine-budgets')||'{}');if(v===undefined)return o[s];o[s]=v;localStorage.setItem('patrimoine-budgets',JSON.stringify(o))}catch{}}
+function anaBudget(s,v){try{const o=JSON.parse(localStorage.getItem('patrimoine-budgets')||'{}');if(v===undefined)return o[s];o[s]=v;localStorage.setItem('patrimoine-budgets',JSON.stringify(o));window.COMPTE?.change()}catch{}}
 scr.coin={html:p=>{const x=ANA?.cryptos.find(c=>c.s===p?.id);return `${anaHead(esc(x?.nom||p?.id||''))}<h1 class="title rv">${esc(x?.nom||'Analyse')}</h1><div id="coin" class="rv">${x?coinHTML(x):'<p class="mute">Chargement…</p>'}</div>`},
   after:(el,p)=>{const lie=()=>{const x=ANA?.cryptos.find(c=>c.s===p?.id),i=el.querySelector('#anaB');if(x&&i)i.oninput=()=>{anaBudget(x.s,i.value);el.querySelector('#anaP').innerHTML=planHTML(x,num(i.value))}};
     if(ANA)lie();else loadAna().then(A=>{const x=A.cryptos.find(c=>c.s===p?.id);if(x){el.querySelector('#coin').innerHTML=coinHTML(x);lie()}}).catch(()=>{})}};
@@ -1319,7 +1331,7 @@ function habille(el){
 const ligne=([g,i,t,s])=>`<div class="li tap" data-go="${g}"><span class="ic pic">${ico(i)}</span><div class="m"><b>${t}</b><small>${s}</small></div><span class="chev">${ico('next')}</span></div>`;
 scr.settings={tab:'settings',html:()=>{const n=S.settings.notify,i=window.PATMOBILE?.info()||{},m=S.plan.reduce((s,l)=>s+l.amt,0);
   return `<div class="top rv"><span class="t" style="text-align:left">Réglages</span></div><h1 class="title rv">${lines('Réglages.')}</h1>
-  <h3 class="sec rv">Mes placements</h3><div class="list rv">${[['plan','plan','Plan mensuel',m?`${eur(m,0)} par mois`:'à définir'],['assets','actifs','Actifs suivis',`${Object.keys(S.assets).length} actifs`],['divs','div','Dividendes','Calendrier et prévisions'],['fisc','impot','Fiscalité et compteur PEA','Impôt estimé'],['journal','journal','Journal',`${S.tx.length} opération${S.tx.length>1?'s':''}`]].map(ligne).join('')}</div>
+  ${compteLigne()}<h3 class="sec rv">Mes placements</h3><div class="list rv">${[['plan','plan','Plan mensuel',m?`${eur(m,0)} par mois`:'à définir'],['assets','actifs','Actifs suivis',`${Object.keys(S.assets).length} actifs`],['divs','div','Dividendes','Calendrier et prévisions'],['fisc','impot','Fiscalité et compteur PEA','Impôt estimé'],['journal','journal','Journal',`${S.tx.length} opération${S.tx.length>1?'s':''}`]].map(ligne).join('')}</div>
   <h3 class="sec rv">Marché et alertes</h3><div class="list rv">${[['analyse','radar','Analyse des cryptos','Quoi faire, crypto par crypto'],['bourse','actifs','Analyse des actions et ETF','Quoi faire dans ton PEA'],['bilan','bilan',"Bilan de l'indicateur",'A-t-il eu raison ?'],['notif','cloche','Notifications',n.ntfy_topic?`activées · indicateur à ${n.min}/8`:'à configurer']].map(ligne).join('')}</div>
   <h3 class="sec rv">Application</h3><div class="list rv">${[['look','look','Apparence','Couleur, 3D et style'],['net','donnees','Données et sauvegarde',`${i.tx||0} opérations sur ce téléphone`]].map(ligne).join('')}</div>
   <p class="hint rv" style="margin-top:20px">Cours : Yahoo Finance, CoinGecko et Crypto.com.</p>`}};
@@ -1343,6 +1355,21 @@ document.addEventListener('scroll',e=>{const el=e.target;if(!el.classList?.conta
   h.style.opacity=Math.max(0,1-s/150);h.style.translate=`0 ${s*.3}px`;$('#minitot').classList.toggle('on',s>230)},true);
 document.addEventListener('click',e=>{const b=e.target.closest('[data-m3d]');if(!b)return;try{localStorage.setItem('patrimoine-3d',b.dataset.m3d)}catch{}go('look',null,'swap')});
 document.addEventListener('click',e=>{if(e.target.closest('#minitot'))document.querySelector('#view .screen')?.scrollTo({top:0,behavior:'smooth'})});
+
+/* ---------- mon compte ---------- */
+ICO.compte='M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4.500 20.500c.8-4 3.700-6 7.500-6s6.700 2 7.500 6';
+function compteLigne(){const C=window.COMPTE;if(!C?.actif)return '';const i=C.info();return `<h3 class="sec rv">Mon compte</h3><div class="list rv">${i?ligne(['compte','compte',esc(i.id),i.attente?'envoi en attente':'données synchronisées']):`<div class="li tap" id="cpEntrer"><span class="ic pic">${ico('compte')}</span><div class="m"><b>Se connecter ou créer un compte</b><small>Pour retrouver tes données partout</small></div><span class="chev">${ico('next')}</span></div>`}</div>`}
+document.addEventListener('click',e=>{if(e.target.closest('#cpEntrer'))window.COMPTE.porte({mode:'creer'})});
+scr.compte={html:()=>{const C=window.COMPTE,i=C?.info();if(!i)return `<div class="top rv">${back}<span class="t">Mon compte</span><span style="width:42px"></span></div><h1 class="title rv">Pas connecté.</h1>`;const ch=(n,l,a)=>`<label class="field">${l}<input type="password" id="${n}" autocomplete="${a}"></label>`;
+  return `<div class="top rv">${back}<span class="t">Mon compte</span><span style="width:42px"></span></div><h1 class="title rv">${esc(i.id)}</h1>
+  <div class="card rv"><b id="cpS">${i.attente?'Envoi en attente':'Données synchronisées'}</b><p class="mute" style="margin:4px 0 12px;font-size:14px">${C.statut.erreur?esc(C.statut.erreur):C.statut.ts?`Dernière synchronisation il y a ${ago(C.statut.ts/1000)}.`:'Synchronisation en cours.'}</p><button class="btn full" id="cpM">Synchroniser maintenant</button></div>
+  <h3 class="sec rv">Changer de mot de passe.</h3><div class="card rv">${ch('cpA','Mot de passe actuel','current-password')}${ch('cpN','Nouveau mot de passe, 10 caractères au moins','new-password')}<button class="btn acc full" id="cpC" style="margin-top:14px">Changer</button><p class="hint">Personne ne peut retrouver un mot de passe oublié. Tes autres téléphones devront se reconnecter.</p></div>
+  <h3 class="sec rv">Quitter.</h3><button class="btn full rv" id="cpQ">Me déconnecter</button><p class="hint rv">Tes données sont effacées de ce téléphone et restent dans ton compte.</p>
+  <details class="card rv" style="margin-top:14px"><summary style="cursor:pointer;color:var(--down);min-height:32px;line-height:32px">Supprimer mon compte</summary><p style="font-size:14px">Tout est effacé, en ligne et sur ce téléphone. C'est définitif.</p>${ch('cpD','Mot de passe','current-password')}<button class="btn full" id="cpX" style="margin-top:14px;color:var(--down)">Supprimer définitivement</button></details>`},
+  after:el=>{const C=window.COMPTE,q=i=>el.querySelector('#'+i);if(!q('cpM'))return;const fais=(b,t,f)=>b.onclick=async()=>{if(b.disabled)return;const o=b.textContent;b.disabled=true;b.textContent=t;try{await f()}catch(e){toast(e.message)}b.disabled=false;b.textContent=o};
+    fais(q('cpM'),'Un instant…',async()=>{const c=await C.synchro();if(c)return location.reload();toast(C.statut.erreur||'Tout est à jour');if(!C.statut.erreur)q('cpS').textContent='Données synchronisées'});
+    fais(q('cpC'),'Un instant…',async()=>{await C.changerMdp(q('cpA').value,q('cpN').value);q('cpA').value=q('cpN').value='';toast('Mot de passe changé')});
+    fais(q('cpQ'),'Un instant…',()=>C.deconnecter());fais(q('cpX'),'Un instant…',()=>C.supprimer(q('cpD').value))}};
 
 /* résumé du dimanche, envoyé par le téléphone à la première ouverture dimanche soir ou lundi matin */
 async function weeklyPhone(){try{const n=S.settings.notify||{};if(S.settings.weekly===false||!n.ntfy_topic)return;const d=new Date(),wd=d.getDay(),h=d.getHours();if(!((wd===0&&h>=19)||(wd===1&&h<12)))return;
