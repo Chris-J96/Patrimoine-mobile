@@ -136,14 +136,14 @@ def main(force=False):
             out["bilan"] = nb
 
     # 3. Analyse poussée des 10 grosses cryptos de Crypto.com
-    if (out["analyse"] or {}).get("v") != 3 or now - out["analyse"]["ts"] > 50 * 60:
+    if (out["analyse"] or {}).get("v") != 4 or now - out["analyse"]["ts"] > 50 * 60:
         try:
             out["analyse"] = analyser(taux_eur("USD", fx), old.get("analyse"))
         except Exception as e:
             out["erreurs"]["analyse"] = str(e)
-    if signaux or not out["actions"]:
+    if signaux or (out["actions"] or {}).get("v") != 2 or now - out["actions"]["ts"] > 3 * 3600:
         try:
-            out["actions"] = analyser_actions([a["sym"] for a in actions], lambda d: taux_eur(d, fx))
+            out["actions"] = analyser_actions([a["sym"] for a in actions], lambda d: taux_eur(d, fx), old.get("actions"))
         except Exception as e:
             out["erreurs"]["actions"] = str(e)
     if out["analyse"]:

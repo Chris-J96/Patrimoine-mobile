@@ -1,4 +1,4 @@
-"""Notification ntfy quand une crypto passe à un prix bas ou touche un palier d'achat, même appli fermée.
+"""Notification ntfy quand une crypto devient favorable ou touche un palier d'achat, même appli fermée.
 
 Le sujet ntfy est lu dans le secret GitHub NTFY_TOPIC : il n'est jamais écrit dans le dépôt ni publié.
 """
@@ -25,7 +25,7 @@ def prevenir(analyse, avis, maintenant, prix=None, envoi=envoyer):
     if not sujet:
         return avis
     if not avis["actif"]:
-        envoi(sujet, "Patrimoine : alertes activées", "Tu seras prévenu quand une crypto passe à un prix bas ou touche un palier d'achat.", "white_check_mark")
+        envoi(sujet, "Patrimoine : alertes activées", "Tu seras prévenu quand une crypto devient favorable ou touche un palier d'achat.", "white_check_mark")
         avis["actif"] = True
 
     def une_fois(cle, titre, message):
@@ -43,7 +43,7 @@ def prevenir(analyse, avis, maintenant, prix=None, envoi=envoyer):
         p = (prix or {}).get(x["id"], {}).get("price") or x["prix"]
         a, b = x["paliers"]
         if e in BON_PRIX and avis["etats"].get(s) in ("moyen", "cher"):
-            une_fois(f"{s}:bas", f"{x['nom']} : prix bas", f"Une première part est possible · Prix : {euros(p)}\nOrdres suivants : {euros(a)} et {euros(b)}")
+            une_fois(f"{s}:bas", f"{x['nom']} : signaux favorables", f"Note {x['note']} sur 100. Une première part est possible · Prix : {euros(p)}\nOrdres suivants : {euros(a)} et {euros(b)}")
         if p <= b:
             une_fois(f"{s}:2:{x['paliers_ts']}", f"{x['nom']} : 2e palier touché", f"Prix : {euros(p)} · Ordre prévu à {euros(b)}")
             avis["envois"][f"{s}:1:{x['paliers_ts']}"] = maintenant

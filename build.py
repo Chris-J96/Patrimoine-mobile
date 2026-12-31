@@ -74,7 +74,7 @@ def main(src):
     f = html.index("</div>`},", html.index("Sur cet ordinateur.", d))
     html = html[:d] + "</div>" + html[f + 6:]
     d = html.index("L'alerte part seulement quand deux conditions"); f = html.index("</p>", d)
-    html = html[:d] + "Tu es prévenu quand une crypto atteint ton seuil, ou passe à un prix bas ou touche un palier d'achat, ou quand le bitcoin ou l'Ethereum démarre une hausse. Même appli fermée, une seule fois par épisode." + html[f:]
+    html = html[:d] + "Tu es prévenu quand une crypto atteint ton seuil, ou devient favorable, ou touche un palier d'achat, ou quand le bitcoin ou l'Ethereum démarre une hausse. Même appli fermée, une seule fois par épisode." + html[f:]
     html = remplacer(html, "${lines('Seuil d\\'alerte.')}", "${lines('Seuil de l\\'indicateur.')}")
     html = remplacer(html, 'class="tog" data-act="weeklytog"', 'class="tog ${S.settings.weekly!==false?\'actif\':\'\'}" data-act="weeklytog"')
     html = remplacer(html, "<small>Attendre ?</small>", "<small>Baisse proche ?</small>")
