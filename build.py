@@ -62,7 +62,7 @@ def main(src):
     html = html[:i] + (ICI / "src" / "analyse.js").read_text(encoding="utf-8") + (ICI / "src" / "habillage.js").read_text(encoding="utf-8") + (ICI / "src" / "dynamique.js").read_text(encoding="utf-8") + HEBDO + html[i:]
     # accès à l'analyse poussée depuis l'onglet Marché
     ancre = "<h1 class=\"title rv\">${lines('Le bon\\nmoment.')}</h1>\n"
-    html = remplacer(html, ancre, ancre + '  <div class="card tap rv mini" id="anaCard" data-go="analyse" style="margin-bottom:14px">${anaCard()}</div>\n')
+    html = remplacer(html, ancre, ancre + '  <div class="card tap rv mini" id="anaCard" data-go="analyse" style="margin-bottom:14px">${anaCard()}</div>\n  ${carteBourse()}\n')
     html = remplacer(html, "</head>", "<style>.abar{display:grid;grid-template-columns:minmax(0,1.25fr) 1fr 46px;gap:10px;align-items:center;font-size:13.5px;padding:6px 0}.abar i{height:8px;border-radius:8px;background:var(--s2);overflow:hidden;display:block}.abar u{display:block;height:100%;border-radius:8px}.abar b{text-align:right}</style>\n</head>")
     # corrections d'écrans : dividendes sans l'actif, prix réels, textes de l'ancienne version Mac
     html = remplacer(html, "s+d.per*C.pos[d.a].qty", "s+d.per*(C.pos[d.a]?.qty||0)")
@@ -74,7 +74,7 @@ def main(src):
     f = html.index("</div>`},", html.index("Sur cet ordinateur.", d))
     html = html[:d] + "</div>" + html[f + 6:]
     d = html.index("L'alerte part seulement quand deux conditions"); f = html.index("</p>", d)
-    html = html[:d] + "Tu es prévenu quand une crypto atteint ton seuil, ou passe à un prix bas ou touche un palier d'achat. Même appli fermée, une seule fois par épisode." + html[f:]
+    html = html[:d] + "Tu es prévenu quand une crypto atteint ton seuil, ou passe à un prix bas ou touche un palier d'achat, ou quand le bitcoin ou l'Ethereum démarre une hausse. Même appli fermée, une seule fois par épisode." + html[f:]
     html = remplacer(html, "${lines('Seuil d\\'alerte.')}", "${lines('Seuil de l\\'indicateur.')}")
     html = remplacer(html, 'class="tog" data-act="weeklytog"', 'class="tog ${S.settings.weekly!==false?\'actif\':\'\'}" data-act="weeklytog"')
     html = remplacer(html, "<small>Attendre ?</small>", "<small>Baisse proche ?</small>")
@@ -90,7 +90,7 @@ def main(src):
     d = html.index("${b?tile('signal','Le bon moment'"); f = html.index("\n", d)
     html = html[:d] + "${tuileQuoi()}" + html[f:]
     html = remplacer(html, "${tile('bilan','Fiable ?',B?pc0(B.avg):'Voir',B?`à ${B.s}/8 vs mensuel`:'bilan 8 mois',B&&B.avg<0?'var(--up)':'')}", "${tuileBas()}", 2)
-    html = remplacer(html, "${S.signals?.[id]?`<div class=\"card tap rv mini", "${carteNiveau(id)}${S.signals?.[id]?`<div class=\"card tap rv mini")
+    html = remplacer(html, "${S.signals?.[id]?`<div class=\"card tap rv mini", "${carteNiveau(id)}${carteTitre(id)}${S.signals?.[id]?`<div class=\"card tap rv mini")
     html = remplacer(html, "Indicateur d'opportunité", "Signaux court terme")
     d = html.index("head=v==='buy'?'<b style="); f = html.index(";", html.index("'Indicateur crypto · '", d))
     html = html[:d] + "head='Signaux court terme · '" + html[f:]

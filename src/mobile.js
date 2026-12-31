@@ -130,6 +130,7 @@
       return reply({ ts: b.ts, cryptos, errors: {} });
     },
     'GET /api/analyse': async () => { const a = (await marche()).analyse; return a ? reply(a) : reply({ error: 'Premier calcul en cours. Reviens dans quelques minutes.' }, 502); },
+    'GET /api/actions': async () => { const a = (await marche()).actions; return a ? reply(a) : reply({ error: 'Premier calcul en cours. Reviens dans quelques minutes.' }, 502); },
     'GET /api/chart': async q => {
       const s = load(), a = s.assets[q.get('id')], days = +(q.get('days') || 90);
       if (!a) return reply({ error: 'actif inconnu' }, 404);

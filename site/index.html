@@ -234,6 +234,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;text-align:left}
 .toast:not(.on){opacity:0;box-shadow:none}
 .app.g3d:not(.sans3d) .orb .hcore .pill{background:rgba(8,8,12,.78)!important}.app.g3d:not(.sans3d) .orb .hcore .pill.up{color:#3ddc68!important}.app.g3d:not(.sans3d) .orb .hcore .pill.down{color:#ff7168!important}
 .jau{margin-top:16px}.jau i{display:block;position:relative;height:10px;border-radius:9px;background:linear-gradient(90deg,var(--up),#c9b23a 52%,var(--down))}.jau u{position:absolute;top:-5px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#fff;border:4px solid #17171d;box-shadow:0 0 0 1.5px #fff}.jau div{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:9px}
+.jau.tit i{background:linear-gradient(90deg,var(--down),var(--warn) 32%,var(--up) 50%,var(--up) 78%,var(--warn))}
 </style>
 </head>
 <body>
@@ -601,7 +602,7 @@ scr.asset={html:p=>{const id=p?.id||Object.keys(S.assets)[0],r=C.pos[id],a=r.a;
   <div class="seg rv" data-range><button data-r="30">1 M</button><button data-r="90" class="on">3 M</button><button data-r="365">1 A</button></div>
   <div class="fig rv" id="afig" style="margin-top:14px"><svg></svg></div>
   </div><div>
-  ${carteNiveau(id)}${S.signals?.[id]?`<div class="card tap rv mini ${vr(S.signals[id])==='buy'?'hot':vr(S.signals[id])==='soon'?'warm':''}" data-go="signal" data-k="${id}" style="margin-top:14px">${miniSVG(score(id).total)}<div style="flex:1"><small class="mute" style="font-size:12px">Signaux court terme</small><div class="row" style="gap:8px;align-items:baseline"><b class="num" style="font:800 22px var(--fh)">${score(id).total} %</b><span style="font-size:13px;color:${zone(score(id).total)[1]}">${zone(score(id).total)[0]}</span></div></div><span class="mute">›</span></div>`:''}
+  ${carteNiveau(id)}${carteTitre(id)}${S.signals?.[id]?`<div class="card tap rv mini ${vr(S.signals[id])==='buy'?'hot':vr(S.signals[id])==='soon'?'warm':''}" data-go="signal" data-k="${id}" style="margin-top:14px">${miniSVG(score(id).total)}<div style="flex:1"><small class="mute" style="font-size:12px">Signaux court terme</small><div class="row" style="gap:8px;align-items:baseline"><b class="num" style="font:800 22px var(--fh)">${score(id).total} %</b><span style="font-size:13px;color:${zone(score(id).total)[1]}">${zone(score(id).total)[0]}</span></div></div><span class="mute">›</span></div>`:''}
   <h3 class="sec rv">${lines('Ta position.')}</h3>
   <div class="stats rv"><div class="card"><small>Quantité</small><b class="num">${qf(r.qty)}</b></div><div class="card"><small>Prix de revient</small><b class="num">${r.qty?eur(r.cost/r.qty):'—'}</b></div><div class="card"><small>Valeur</small><b class="num">${eur(r.value)}</b></div><div class="card"><small>Plus-value</small><b class="num ${cls(r.pl)}">${se(r.pl)}</b></div></div>
   ${r.qty>1e-10?`<p class="hint rv" style="margin:10px 0 0">${pct(r.plp)} · ${r.pl>0?`impôt estimé si tu vendais tout : ${eur(taxOn(a,r.pl))} (${taxLabel(a)})`:'pas d\'impôt sur une moins-value'}</p>`:''}
@@ -829,6 +830,7 @@ scr.market={tab:'market',html:()=>{const l=sigs(),B=bilanBest(),al=Object.entrie
   return `<div class="top rv"><span class="t" style="text-align:left">Marché</span><button class="ib" data-act="sigrefresh" aria-label="Recalculer">↻</button></div>
   <h1 class="title rv">${lines('Le bon\nmoment.')}</h1>
   <div class="card tap rv mini" id="anaCard" data-go="analyse" style="margin-bottom:14px">${anaCard()}</div>
+  ${carteBourse()}
   <div class="list rv">${l.map(([k,s])=>ligneMarche(k,s)).join('')||'<p class="mute">Premier calcul en cours…</p>'}
    <div class="li tap" data-go="add" data-f="Crypto" data-from="signal"><span class="ic" style="background:var(--s2);color:var(--acc)">＋</span><div class="m"><b>Ajouter une crypto</b><small>Analysée automatiquement</small></div></div></div>
   <div class="tiles rv" style="margin-top:14px">${tuileBas()}${tile('divs','Dividende',d.days+' j',esc(S.assets[d.n.a]?.n||''))}</div>
@@ -1048,7 +1050,7 @@ function saveHold(){const el=document.querySelector('#view .screen'),id=$('#hA')
 /* ---------- notifications ---------- */
 scr.notif={html:()=>{const n=S.settings.notify,perm=('Notification' in window)?Notification.permission:'indisponible';
   return `<div class="top rv">${back}<span class="t">Alertes</span><span style="width:42px"></span></div><h1 class="title rv">${lines('Prévenir\nau bon moment.')}</h1>
-  <p class="mute rv" style="font-size:14px">Tu es prévenu quand une crypto atteint ton seuil, ou passe à un prix bas ou touche un palier d'achat. Même appli fermée, une seule fois par épisode.</p>
+  <p class="mute rv" style="font-size:14px">Tu es prévenu quand une crypto atteint ton seuil, ou passe à un prix bas ou touche un palier d'achat, ou quand le bitcoin ou l'Ethereum démarre une hausse. Même appli fermée, une seule fois par épisode.</p>
   <h3 class="sec rv">${lines('Seuil de l\'indicateur.')}</h3>
   <div class="seg rv" data-min>${[5,6,7,8].map(v=>`<button data-v="${v}" class="${+n.min===v?'on':''}">${v===8?'Les 8 au vert':v+' sur 8'}</button>`).join('')}</div>
   <p class="hint rv">« Les 8 au vert » est rare, mais c'est le signal le plus fort.</p>
@@ -1162,7 +1164,7 @@ if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.registe
 /* ---------- analyse poussée : niveau de prix de 10 grosses cryptos, plan d'achat en parts et prévisions vérifiées ---------- */
 const ETATS={bas:['Prix bas','var(--up)'],plutot:['Plutôt bas','var(--up)'],moyen:['Prix moyen','var(--warn)'],cher:['Cher','var(--down)'],court:['Inconnu','var(--mute)']};
 const PARTS={bas:[.5,.25,.25],plutot:[1/3,1/3,1/3],moyen:[0,.5,.5],cher:[0,0,0],court:[0,0,0]};
-let ANA=null;try{const a=JSON.parse(localStorage.getItem('patrimoine-marche'))?.analyse;if(a?.v===2)ANA=a}catch{}
+let ANA=null;try{const a=JSON.parse(localStorage.getItem('patrimoine-marche'))?.analyse;if(a?.v===3)ANA=a}catch{}
 const niv=k=>ANA?.cryptos.find(x=>x.id===S.assets[k]?.sym);
 
 const pr=v=>eur(v,v<1?4:v<100?2:0),anaCol=s=>Object.values(S.assets).find(a=>a.kind==='Crypto'&&a.s===s)?.col||({BTC:'#f7931a',ETH:'#8a8a90',SOL:'#9945ff',XRP:'#3b82c4',HYPE:'#2bb8a3',DOGE:'#c2a633',LINK:'#2a5ada',ADA:'#2f5fd0',XLM:'#6b7280',BCH:'#0ac18e'}[s]||'#555');
@@ -1171,15 +1173,15 @@ function anaLabel(x){return x.fragile&&bonPrix(x)?['Bas, risqué','var(--warn)']
 function anaCourt(x){return x.etat==='court'?'historique trop court':x.etat==='cher'?'attends une vraie baisse':(PARTS[x.etat][0]?'une part maintenant, puis ':'ordres à ')+`${pr(x.paliers[0])} et ${pr(x.paliers[1])}`}
 function anaAction(x){const [a,b]=x.paliers;
   if(x.etat==='court')return ['Pas d\'avis.',`Seulement ${x.jours} jours d'historique sur Crypto.com : impossible de dire si le prix est bas.`];
-  if(x.etat==='cher')return ["N'achète pas maintenant.",'Le prix est dans le quart le plus cher de son histoire. C\'est là que les achats ont le plus souvent perdu.'];
+  if(x.etat==='cher')return ["N'achète pas maintenant.",'Le prix est plus de 20 % au-dessus de sa moyenne des 2 dernières années. C\'est là que les achats ont le plus souvent perdu.'];
   if(x.etat==='moyen')return ['Attends moins cher.',`Prix ni bas ni cher. Pose plutôt des ordres d'achat à ${pr(a)} et ${pr(b)}.`];
   const t=x.etat==='bas'?'la moitié':'un tiers',f=x.fragile?` Mais elle n'a pas dépassé son record depuis ${x.record} : limite-toi à une petite somme.`:'';
   return [x.fragile?'Petite part possible.':'Achète une part maintenant.',`Place ${t} de ton budget, puis deux ordres d'achat plus bas : ${pr(a)} et ${pr(b)}.${f}`]}
 function anaVerdict(A){const n=l=>l.length>1?l.slice(0,-1).map(x=>x.s).join(', ')+' et '+l[l.length-1].s:l[0]?.s,ok=A.cryptos.filter(x=>bonPrix(x)&&!x.fragile),ch=A.cryptos.filter(x=>x.etat==='cher');
-  if(ok.length)return ['Acheter par parts','var(--up)',`${n(ok)} : prix bas par rapport à ${ok.length>1?'leur':'son'} histoire. Une part maintenant, le reste en ordres plus bas.`];
-  if(ch.length>=4)return ['Trop cher','var(--down)','La plupart des grosses cryptos sont proches de leurs records. Garde ton argent.'];
+  if(ok.length)return ['Acheter par parts','var(--up)',`${n(ok)} : prix bas par rapport aux 2 dernières années. Une part maintenant, le reste en ordres plus bas.`];
+  if(ch.length>=4)return ['Trop cher','var(--down)','La plupart des grosses cryptos sont bien au-dessus de leur moyenne des 2 dernières années. Garde ton argent.'];
   return ['Attendre moins cher','var(--warn)','Aucune grosse crypto solide n\'est à un prix bas. Pose des ordres plus bas.']}
-async function loadAna(){const A=await api('/api/analyse');if(A.v!==2)throw new Error('La nouvelle analyse est en cours de calcul. Reviens dans quelques minutes.');return ANA=A}
+async function loadAna(){const A=await api('/api/analyse');if(A.v!==3)throw new Error('La nouvelle analyse est en cours de calcul. Reviens dans quelques minutes.');return ANA=A}
 const anaHead=t=>`<div class="top rv">${back}<span class="t">${t}</span><span style="width:42px"></span></div>`;
 const barre=(l,v,c='var(--acc)')=>`<div class="abar"><span>${l}</span><i><u style="width:${Math.max(2,Math.min(100,v))}%;background:${c}"></u></i><b class="num">${v} %</b></div>`;
 function svgCycles(A){const W=340,H=190,X=j=>j/700*(W-46),Y=v=>10+(Math.log(110)-Math.log(Math.max(12,v)))/(Math.log(110)-Math.log(12))*(H-34);
@@ -1196,6 +1198,7 @@ function svgPrix(x){const W=340,H=216,P=x.prev,all=[...x.courbe,P.bas25,P.haut25
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block" role="img" aria-label="Prix sur 6 mois, paliers d'achat et prévision à 3 mois">${cone(P.haut25,P.bas25,.16)}${cone(P.haut50,P.bas50,.24)}
   ${x.etat==='cher'||x.etat==='court'?'':x.paliers.map((v,i)=>`<line x1="0" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--up)" stroke-dasharray="4 4"/><text x="0" y="${Y(v)-5}" font-size="11" fill="var(--up)">Ordre ${i+1} : ${pr(v)}</text>`).join('')}
   <path d="${x.courbe.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+','+Y(v).toFixed(1)).join('')}" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linejoin="round"/><circle cx="${F}" cy="${Y(l)}" r="4.5" fill="var(--acc)"/></svg>`}
+const jaugeT=r=>jauge(r).replace('"jau"','"jau tit"').replace('Très bas','En chute').replace('Moyen<','Sa moyenne<').replace('Cher','Trop vite');
 const jauge=r=>`<div class="jau"><i><u style="left:${Math.max(2,Math.min(98,r))}%"></u></i><div><span>Très bas</span><span>Moyen</span><span>Cher</span></div></div>`;
 
 function anaHTML(A){const V=anaVerdict(A),R=A.niveaux,cr=A.cycles.map(c=>c.jours_creux),v=A.suivi||{};
@@ -1203,28 +1206,35 @@ function anaHTML(A){const V=anaVerdict(A),R=A.niveaux,cr=A.cycles.map(c=>c.jours
   <h3 class="sec">À faire, crypto par crypto.</h3>
   <div class="list">${A.cryptos.map(x=>{const L=anaLabel(x);return `<div class="li tap" data-go="coin" data-id="${esc(x.s)}"><span class="ic" style="background:${anaCol(x.s)}">${esc(x.s.slice(0,4))}</span><div class="m"><b>${esc(x.nom)} <span class="num mute" style="font-weight:500">${pr(x.prix)}</span></b><small class="num" style="white-space:normal">${anaCourt(x)}</small></div><div class="r"><span class="vpill" style="--c:${L[1]}">${L[0]}</span></div></div>`}).join('')}</div>
   <p class="hint">« Risqué » : la crypto n'a pas battu son record depuis plus de 3 ans.</p>
+  <h3 class="sec">Peut-on acheter juste avant une hausse ?</h3>
+  <div class="card"><p style="margin:0;font-size:15px">Pas de façon fiable. Test de 27 indicateurs sur 9 cryptos : aucun ne prévient assez bien. Deux choses aident vraiment : <b>acheter quand c'est bas</b>, et <b>repérer un départ</b> sur le bitcoin et l'Ethereum.</p></div>
   <h3 class="sec">Acheter bas, ça paie ?</h3>
   <div class="card"><p style="margin:0 0 10px;font-size:14px">Part des achats en gain un an plus tard, selon le niveau de prix :</p>${barre('Prix bas',R.bas.gagnants,'var(--up)')}${barre('Plutôt bas',R.plutot.gagnants,'var(--up)')}${barre('Moyen',R.moyen.gagnants,'var(--warn)')}${barre('Cher',R.cher.gagnants,'var(--down)')}
    <p class="hint">9 cryptos testées, vrai avant et après 2022. Même à prix bas, le cours a encore baissé d'environ ${-R.bas.creux} % en cours de route dans la moitié des cas.</p></div>
   ${A.cycle?`<h3 class="sec">Où en est le bitcoin.</h3><div class="card">${svgCycles(A)}<p style="margin:12px 0 0;font-size:14px">Les 3 derniers grands creux sont arrivés ${Math.min(...cr)} à ${Math.max(...cr)} jours après le sommet (zone verte). Cette fois, le plus bas date du jour <b>${A.cycle.jour_creux}</b>, et on en est au jour <b>${A.cycle.jour}</b>.</p><p class="hint">Prix ramené à 100 au sommet. Trois cycles, c'est peu pour conclure.</p></div>`:''}
   <h3 class="sec">Prévisions vérifiées.</h3><div class="card"><p style="margin:0;font-size:15px">${v.total?`<b>${v.ok} fourchettes sur ${v.total}</b> ont tenu depuis le lancement.`:'Chaque semaine, l\'appli note ses fourchettes à 30 jours, puis vérifie si elles ont tenu. Premier résultat dans un mois.'}</p><p class="hint">Dans les tests sur le passé, elles ont tenu 78 % du temps.</p></div>
   <p class="hint">Calculé il y a ${ago(A.ts)}, puis toutes les 4 h. Cours Crypto.com convertis en euros. Ce sont des règles automatiques, pas un conseil financier.</p>`}
-scr.analyse={tab:null,html:()=>`${anaHead('Analyse poussée')}<h1 class="title rv">${lines('Quoi faire,\nmaintenant.')}</h1><div id="ana" class="rv">${ANA?anaHTML(ANA):'<div class="card"><p style="margin:0">Chargement…</p></div>'}</div>`,
+scr.analyse={tab:null,html:()=>`${anaHead('Analyse poussée')}<h1 class="title rv">${lines('Quoi faire,\nmaintenant.')}</h1><div class="seg rv" style="margin-bottom:14px"><button class="on">Crypto</button><button data-go="bourse">Actions et ETF</button></div><div id="ana" class="rv">${ANA?anaHTML(ANA):'<div class="card"><p style="margin:0">Chargement…</p></div>'}</div>`,
   after:el=>{if(ANA&&Date.now()/1000-ANA.ts<4*3600)return;const b=el.querySelector('#ana');loadAna().then(A=>{b.innerHTML=anaHTML(A)}).catch(e=>{if(!ANA)b.innerHTML=`<div class="card"><p style="margin:0">${esc(e.message)}</p></div>`})}};
 
+function elanHTML(x){const big=x.s==='BTC'||x.s==='ETH',h=x.hausse3,t=big&&x.elan==='depart'?['Départ de hausse','var(--up)',`Le prix monte avec un volume ${String(x.volume).replace('.',',')} fois plus fort que d'habitude. Dans ce cas, il montait encore un mois après dans 65 % des cas, contre 55 % en temps normal.`]
+   :h>=4&&x.volume<1.2?['Hausse sans volume','var(--warn)',`+${h.toFixed(0)} % en 3 jours, mais avec peu d'échanges : ce n'est pas un vrai départ. Un repli est courant après ça.`]
+   :['Pas de départ de hausse','var(--mute)',`Volume à ${String(x.volume).replace('.',',')} fois la normale. ${big?'L\'appli te prévient si un départ se déclenche.':'Ce signal n\'a marché que sur le bitcoin et l\'Ethereum.'}`];
+  return `<h3 class="sec">Ça part ?</h3><div class="card"><b style="font-size:16px;color:${t[1]}">${t[0]}</b><p style="margin:4px 0 0;font-size:15px">${t[2]}</p></div>`}
 function planHTML(x,B){const k=PARTS[x.etat];if(!k[0]&&!k[1])return '<p class="vide">Pas d\'achat prévu à ce niveau.</p>';if(!(B>0))return '<p class="vide">Entre un montant pour voir les parts.</p>';if(x.fragile)B/=2;
   return [[k[0],'Maintenant',`autour de ${pr(x.prix)}`],[k[1],'Ordre d\'achat 1',`à ${pr(x.paliers[0])} · ${x.chances[0]} % de chances en 3 mois`],[k[2],'Ordre d\'achat 2',`à ${pr(x.paliers[1])} · ${x.chances[1]} % de chances en 3 mois`]].filter(l=>l[0]).map(l=>`<div class="li"><div class="m"><b>${l[1]}</b><small class="num" style="white-space:normal">${l[2]}</small></div><div class="r"><b class="num">${eur(B*l[0],0)}</b></div></div>`).join('')+(x.fragile?'<p class="vide">Crypto risquée : la moitié de ton budget seulement est utilisée.</p>':'')}
 function coinHTML(x){const L=anaLabel(x),T=anaAction(x),p=x.passe,P=x.prev,ach=PARTS[x.etat][1]>0;
   return `<div class="card" style="padding:20px 18px"><div class="row" style="justify-content:space-between;align-items:center"><b class="num" style="font:800 30px var(--fh)">${pr(x.prix)}</b><span class="vpill" style="--c:${L[1]};font-size:14px">${L[0]}</span></div>
-   ${x.rang!=null?jauge(x.rang)+`<p class="hint" style="margin:8px 0 0">${-x.baisse} % sous son record. Elle a été moins chère que ça ${x.rang<1?'presque jamais':x.rang+' % du temps'} depuis ${p.depuis}.</p>`:''}
+   ${x.jauge!=null?jauge(x.jauge)+`<p class="hint" style="margin:8px 0 0">${Math.abs(x.ecart)} % ${x.ecart<0?'sous':'au-dessus de'} son prix moyen des 2 dernières années (${pr(x.moyenne)}).</p>`:''}
    <p style="margin:14px 0 0;font-size:16px"><b>${T[0]}</b></p><p style="margin:4px 0 0;font-size:15px">${T[1]}</p></div>
+  ${elanHTML(x)}
   ${ach?`<h3 class="sec">Ton plan d'achat.</h3><label class="field">Budget pour ${esc(x.nom)} (€)<input id="anaB" inputmode="decimal" placeholder="Ex. 500" value="${esc(anaBudget(x.s)||'')}"></label><div class="list" id="anaP">${planHTML(x,num(anaBudget(x.s)))}</div>
   <p class="hint">Sur Crypto.com, choisis un ordre « limite » avec ces prix. Ils restent fixes 7 jours. Au bout de 3 mois, ce qui n'est pas acheté se place au prix du jour.</p>
   <button class="btn acc full" style="margin-top:14px" data-act="anaalert" data-id="${esc(x.s)}">Me prévenir au premier palier</button>`:''}
   <h3 class="sec">Prévision.</h3><div class="card">${svgPrix(x)}
    <p style="margin:14px 0 0;font-size:15px">D'ici 30 jours, le prix devrait rester entre <b class="num">${pr(x.fourchette[0])}</b> et <b class="num">${pr(x.fourchette[1])}</b>.</p><p class="hint">Cette fourchette a tenu 78 % du temps dans les tests. Zone violette : 3 mois à venir. Personne ne peut annoncer le jour exact d'un creux.</p></div>
   <h3 class="sec">Chances d'ici 3 mois.</h3><div class="card">${barre(`Descendre à ${pr(P.bas50)}`,50,'var(--up)')}${barre(`Descendre à ${pr(P.bas25)}`,25,'var(--up)')}${barre(`Monter à ${pr(P.haut50)}`,50)}${barre(`Monter à ${pr(P.haut25)}`,25)}<p class="hint">Les deux peuvent arriver dans les 3 mois. Tendance récente : ${x.tendance}.</p></div>
-  ${p&&p.gagnants!=null?`<h3 class="sec">Et dans le passé ?</h3><div class="card"><p style="margin:0;font-size:15px">Achetée quand son prix était dans sa moitié basse, elle était en gain un an plus tard dans <b>${p.gagnants} %</b> des cas. Résultat médian : <b class="${p.med>0?'up':'down'}">${pc0(p.med)}</b>.</p><p class="hint">${p.semaines} semaines testées depuis ${p.depuis}, sur peu de cycles. Le passé ne garantit rien.</p></div>`:''}`}
+  ${p&&p.gagnants!=null?`<h3 class="sec">Et dans le passé ?</h3><div class="card"><p style="margin:0;font-size:15px">Achetée sous sa moyenne de 2 ans, elle était en gain un an plus tard dans <b>${p.gagnants} %</b> des cas. Résultat médian : <b class="${p.med>0?'up':'down'}">${pc0(p.med)}</b>.</p><p class="hint">${p.semaines} semaines testées depuis ${p.depuis}, sur peu de cycles. Le passé ne garantit rien.</p></div>`:''}`}
 function anaBudget(s,v){try{const o=JSON.parse(localStorage.getItem('patrimoine-budgets')||'{}');if(v===undefined)return o[s];o[s]=v;localStorage.setItem('patrimoine-budgets',JSON.stringify(o))}catch{}}
 scr.coin={html:p=>{const x=ANA?.cryptos.find(c=>c.s===p?.id);return `${anaHead(esc(x?.nom||p?.id||''))}<h1 class="title rv">${esc(x?.nom||'Analyse')}</h1><div id="coin" class="rv">${x?coinHTML(x):'<p class="mute">Chargement…</p>'}</div>`},
   after:(el,p)=>{const lie=()=>{const x=ANA?.cryptos.find(c=>c.s===p?.id),i=el.querySelector('#anaB');if(x&&i)i.oninput=()=>{anaBudget(x.s,i.value);el.querySelector('#anaP').innerHTML=planHTML(x,num(i.value))}};
@@ -1241,7 +1251,37 @@ function ligneMarche(k,s){const a=S.assets[k],x=niv(k),L=x&&anaLabel(x);return x
   :`<div class="li tap" data-go="signal" data-k="${k}">${icon(a)}<div class="m"><b>${esc(a.n)} <span class="num mute" style="font-weight:500">${pr(a.price)}</span></b><small>hors des 10 plus grosses</small></div><div class="r"><small class="num mute">${s.pos}/${s.count} signaux</small></div></div>`}
 function tuileQuoi(){const V=ANA&&anaVerdict(ANA),n=ANA?ANA.cryptos.filter(x=>bonPrix(x)&&!x.fragile).length:0;return tile('analyse','Crypto : quoi faire',V?({'Acheter par parts':'Acheter','Attendre moins cher':'Attendre'}[V[0]]||V[0]):'Voir',V?(n?`${n} solide${n>1?'s':''} à prix bas`:'prix pas assez bas'):'crypto par crypto',V?V[1]:'')}
 function tuileBas(){const r=ANA?.niveaux?.bas?.gagnants;return tile('analyse','Achats à prix bas',r?r+' %':'Voir',r?'en gain un an après':'fiabilité',r?'var(--up)':'')}
-function carteNiveau(k){const x=niv(k);if(!x)return '';const L=anaLabel(x);return `<div class="card tap rv" data-go="coin" data-id="${esc(x.s)}" style="margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><small class="mute">Niveau de prix</small><span class="vpill" style="--c:${L[1]}">${L[0]}</span></div>${x.rang!=null?jauge(x.rang):''}<p style="margin:12px 0 0;font-size:14px"><b>${anaAction(x)[0]}</b> <span class="mute">Voir le plan ›</span></p></div>`}
+function carteNiveau(k){const x=niv(k);if(!x)return '';const L=anaLabel(x);return `<div class="card tap rv" data-go="coin" data-id="${esc(x.s)}" style="margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><small class="mute">Niveau de prix</small><span class="vpill" style="--c:${L[1]}">${L[0]}</span></div>${x.jauge!=null?jauge(x.jauge):''}<p style="margin:12px 0 0;font-size:14px"><b>${anaAction(x)[0]}</b> <span class="mute">Voir le plan ›</span></p></div>`}
+
+/* ---------- actions et ETF ---------- */
+let ACT=null;try{const a=JSON.parse(localStorage.getItem('patrimoine-marche'))?.actions;if(a?.v===1)ACT=a}catch{}
+const EA={etf:['Régulier','var(--up)'],solide:['Solide','var(--up)'],pression:['Sous pression','var(--warn)'],chute:['En chute','var(--down)'],surchauffe:['Trop vite','var(--warn)']};
+const HORS={'CW8.PA':['CW8.PA','Amundi MSCI World','ETF',0,'#ff8a3a'],'BNP.PA':['BNP.PA','BNP Paribas','Action',0,'#1f9d6b'],'AIR.PA':['AIR.PA','Airbus','Action',0,'#3b78d8']},cat=x=>CATALOG.find(c=>c[0]===x.sym)||HORS[x.sym]||[],titreNom=x=>cat(x)[1]||x.sym,titreCol=x=>cat(x)[4]||'#555',titreS=x=>String(cat(x)[5]||short(x.sym)).slice(0,4),sg=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(0)+' %';
+async function loadAct(){return ACT=await api('/api/actions')}
+function actAction(x){return {etf:['Achète un peu chaque mois.','Pour un ETF large, le moment compte peu : au-dessus ou sous sa moyenne, le résultat à un an était presque le même. La régularité suffit.'],
+  solide:['Une petite part est possible.',`Son prix tient au-dessus de sa moyenne de 2 ans. Pour payer moins cher, pose aussi un ordre à ${pr(x.prev.bas50)}.`],
+  pression:['Attends un peu.','Le prix est passé sous sa moyenne de 2 ans. Attends qu\'il repasse au-dessus, ou mets très peu.'],
+  chute:["N'achète pas juste parce que c'est bas.",'Une action qui chute se comporte autrement qu\'une crypto : depuis 2015, acheter à ce niveau ne gagnait qu\'une fois sur deux, avec de grosses pertes possibles.'],
+  surchauffe:['Attends un repli.','Le prix est plus de 60 % au-dessus de sa moyenne de 2 ans. Les achats à ce niveau ont souvent déçu.']}[x.etat]}
+function bourseHTML(A){const et=A.titres.filter(x=>x.etf),ac=A.titres.filter(x=>!x.etf),F=A.fiabilite,n=e=>ac.filter(x=>x.etat===e).length;
+  const l=t=>`<div class="list">${t.map(x=>{const L=EA[x.etat];return `<div class="li tap" data-go="titre" data-id="${esc(x.sym)}"><span class="ic" style="background:${titreCol(x)}">${esc(titreS(x))}</span><div class="m"><b>${esc(titreNom(x))}</b><small class="num" style="white-space:normal">${pr(x.prix)}${x.an1==null?'':` · ${sg(x.an1)} sur 1 an`}</small></div><div class="r"><span class="vpill" style="--c:${L[1]}">${L[0]}</span></div></div>`}).join('')}</div>`;
+  return `<div class="card" style="text-align:center;padding:22px 18px"><small class="mute">Pour ton PEA</small><div class="num" style="font:800 32px/1.08 var(--fh);letter-spacing:-.03em;color:var(--up);margin:8px 0">Les ETF d'abord</div><p style="margin:0;font-size:15px">Un ETF large gagnait un an après dans ${F.etf} % des cas, contre ${F.solide} % pour une action solide. Parmi les ${ac.length} actions suivies : ${n('solide')} solides, ${n('chute')} en chute.</p></div>
+  <h3 class="sec">ETF.</h3>${l(et)}<h3 class="sec">Actions.</h3>${l(ac)}
+  <h3 class="sec">Est-ce fiable ?</h3><div class="card"><p style="margin:0 0 10px;font-size:14px">Part des achats en gain un an plus tard :</p>${barre('ETF larges',F.etf,'var(--up)')}${barre('Action solide',F.solide,'var(--up)')}${barre('Sous pression',F.pression,'var(--warn)')}${barre('En chute',F.chute,'var(--down)')}${barre('Trop vite',F.surchauffe,'var(--warn)')}<p class="hint">Test sur une soixantaine de titres et d'indices, actions depuis 2015. Entre deux actions, l'écart reste faible. Ces entreprises existent encore aujourd'hui, ce qui embellit un peu les chiffres.</p></div>
+  <p class="hint">Calculé il y a ${ago(A.ts)}. Analyse des cours et dividendes seulement : ni les bénéfices, ni les actualités. Règles automatiques, pas un conseil financier.</p>`}
+scr.bourse={tab:null,html:()=>`${anaHead('Analyse poussée')}<h1 class="title rv">${lines('Quoi faire,\nen bourse.')}</h1><div class="seg rv" style="margin-bottom:14px"><button data-go="analyse">Crypto</button><button class="on">Actions et ETF</button></div><div id="bou" class="rv">${ACT?bourseHTML(ACT):'<div class="card"><p style="margin:0">Chargement…</p></div>'}</div>`,
+  after:el=>{const b=el.querySelector('#bou');if(!ACT)loadAct().then(A=>{b.innerHTML=bourseHTML(A)}).catch(e=>{b.innerHTML=`<div class="card"><p style="margin:0">${esc(e.message)}</p></div>`})}};
+function titreHTML(x){const L=EA[x.etat],T=actAction(x),P=x.prev,t=(l,v,c='')=>`<div class="card"><small>${l}</small><b class="num" style="${c?`color:${c}`:''}">${v}</b></div>`;
+  return `<div class="card" style="padding:20px 18px"><div class="row" style="justify-content:space-between;align-items:center"><b class="num" style="font:800 30px var(--fh)">${pr(x.prix)}</b><span class="vpill" style="--c:${L[1]};font-size:14px">${L[0]}</span></div>${jaugeT(x.jauge)}<p class="hint" style="margin:8px 0 0">${Math.abs(x.ecart)} % ${x.ecart<0?'sous':'au-dessus de'} son prix moyen des 2 dernières années, dividendes compris.</p>
+   <p style="margin:14px 0 0;font-size:16px"><b>${T[0]}</b></p><p style="margin:4px 0 0;font-size:15px">${T[1]}</p></div>
+  <h3 class="sec">En bref.</h3><div class="tiles duo">${t('Sur 1 an',x.an1==null?'—':sg(x.an1),x.an1>=0?'var(--up)':'var(--down)')}${x.monde==null||x.sym==='CW8.PA'?t('Tendance récente',x.tendance==='hausse'?'Hausse':'Baisse'):t('Face au MSCI World',(x.monde>=0?'+':'−')+Math.abs(x.monde).toFixed(0)+' pts',x.monde>=0?'var(--up)':'var(--down)')}${t('Dividende',x.dividende?x.dividende.toFixed(1).replace('.',',')+' %':x.etf?'réinvesti':'aucun')}${t(`Pire chute, ${x.annees} ans`,x.pire+' %')}${t('Agitation',x.agitation<18?'Calme':x.agitation<30?'Moyenne':'Forte')}${t('Risque sur 1 mois',sg((x.fourchette[0]/x.prix-1)*100))}</div>
+  <h3 class="sec">Prévision.</h3><div class="card">${svgPrix({...x,paliers:[P.bas50,P.bas25],etat:x.etat==='solide'?'plutot':'court'})}<p style="margin:14px 0 0;font-size:15px">D'ici un mois, le prix devrait rester entre <b class="num">${pr(x.fourchette[0])}</b> et <b class="num">${pr(x.fourchette[1])}</b>.</p><p class="hint">Dans les tests, cette fourchette a tenu environ 8 fois sur 10. Zone violette : 3 mois à venir.</p></div>
+  <h3 class="sec">Chances d'ici 3 mois.</h3><div class="card">${barre(`Descendre à ${pr(P.bas50)}`,50,'var(--up)')}${barre(`Descendre à ${pr(P.bas25)}`,25,'var(--up)')}${barre(`Monter à ${pr(P.haut50)}`,50)}${barre(`Monter à ${pr(P.haut25)}`,25)}</div>`}
+scr.titre={html:p=>{const x=ACT?.titres.find(t=>t.sym===p?.id);return `${anaHead(x?x.etf?'ETF':'Action':'')}<h1 class="title rv">${esc(x?titreNom(x):'Analyse')}</h1><div id="tit" class="rv">${x?titreHTML(x):'<p class="mute">Chargement…</p>'}</div>`},
+  after:(el,p)=>{if(!ACT)loadAct().then(A=>{const x=A.titres.find(t=>t.sym===p?.id);if(x)el.querySelector('#tit').innerHTML=titreHTML(x)}).catch(()=>{})}};
+function carteBourse(){return `<div class="card tap rv mini" data-go="bourse" style="margin-bottom:14px"><div style="flex:1"><small class="mute" style="font-size:12px">Analyse poussée · actions et ETF</small><div style="font:800 22px var(--fh);color:var(--up)">Les ETF d'abord</div><small class="mute">${ACT?`${ACT.titres.filter(x=>x.etat==='solide').length} actions solides, ${ACT.titres.filter(x=>x.etat==='chute').length} en chute`:'18 titres du PEA analysés'}</small></div><span class="mute">›</span></div>`}
+function carteTitre(k){const x=ACT?.titres.find(t=>t.sym===S.assets[k]?.sym);if(!x)return '';const L=EA[x.etat];return `<div class="card tap rv" data-go="titre" data-id="${esc(x.sym)}" style="margin-top:14px"><div class="row" style="justify-content:space-between;align-items:center"><small class="mute">Analyse</small><span class="vpill" style="--c:${L[1]}">${L[0]}</span></div>${jaugeT(x.jauge)}<p style="margin:12px 0 0;font-size:14px"><b>${actAction(x)[0]}</b> <span class="mute">Voir l'analyse ›</span></p></div>`}
+setTimeout(()=>loadAct().catch(()=>{}),2500);
 
 /* ---------- habillage : icônes dessinées, réglages rangés, prix réels du catalogue ---------- */
 const ICO={bolt:'M13 2.5 5 13.5h6l-1 8 8-11h-6z',plus:'M12 5v14M5 12h14',back:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',menu:'M4 7h16M4 12h16M4 17h10',maj:'M20 11a8 8 0 1 0-2.3 6.2M20 5v6h-6',x:'M6 6l12 12M18 6L6 18',
@@ -1261,7 +1301,7 @@ const ligne=([g,i,t,s])=>`<div class="li tap" data-go="${g}"><span class="ic pic
 scr.settings={tab:'settings',html:()=>{const n=S.settings.notify,i=window.PATMOBILE?.info()||{},m=S.plan.reduce((s,l)=>s+l.amt,0);
   return `<div class="top rv"><span class="t" style="text-align:left">Réglages</span></div><h1 class="title rv">${lines('Réglages.')}</h1>
   <h3 class="sec rv">Mes placements</h3><div class="list rv">${[['plan','plan','Plan mensuel',m?`${eur(m,0)} par mois`:'à définir'],['assets','actifs','Actifs suivis',`${Object.keys(S.assets).length} actifs`],['divs','div','Dividendes','Calendrier et prévisions'],['fisc','impot','Fiscalité et compteur PEA','Impôt estimé'],['journal','journal','Journal',`${S.tx.length} opération${S.tx.length>1?'s':''}`]].map(ligne).join('')}</div>
-  <h3 class="sec rv">Marché et alertes</h3><div class="list rv">${[['analyse','radar','Analyse poussée','Quoi faire, crypto par crypto'],['bilan','bilan',"Bilan de l'indicateur",'A-t-il eu raison ?'],['notif','cloche','Notifications',n.ntfy_topic?`activées · indicateur à ${n.min}/8`:'à configurer']].map(ligne).join('')}</div>
+  <h3 class="sec rv">Marché et alertes</h3><div class="list rv">${[['analyse','radar','Analyse des cryptos','Quoi faire, crypto par crypto'],['bourse','actifs','Analyse des actions et ETF','Quoi faire dans ton PEA'],['bilan','bilan',"Bilan de l'indicateur",'A-t-il eu raison ?'],['notif','cloche','Notifications',n.ntfy_topic?`activées · indicateur à ${n.min}/8`:'à configurer']].map(ligne).join('')}</div>
   <h3 class="sec rv">Application</h3><div class="list rv">${[['look','look','Apparence','Couleur, 3D et style'],['net','donnees','Données et sauvegarde',`${i.tx||0} opérations sur ce téléphone`]].map(ligne).join('')}</div>
   <p class="hint rv" style="margin-top:20px">Cours : Yahoo Finance, CoinGecko et Crypto.com.</p>`}};
 /* le catalogue affichait des prix figés : on met les cours publiés, ou rien */

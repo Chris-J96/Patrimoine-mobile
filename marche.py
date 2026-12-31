@@ -8,6 +8,7 @@ import json, os, sys, time, urllib.parse
 
 from moteur import analyse, cg, fear_greed, http_json
 from analyse import analyser
+from actions import analyser_actions
 from avis import prevenir
 from bilan import bilan_crypto, fear_history
 
@@ -54,7 +55,7 @@ def main(force=False):
     now = int(time.time())
     out = {"ts": now, "prix": {}, "courbes": old.get("courbes", {}), "courbes_ts": old.get("courbes_ts", 0),
            "signaux": old.get("signaux", {}), "signaux_ts": old.get("signaux_ts", 0),
-           "bilan": old.get("bilan"), "fear": old.get("fear"), "analyse": old.get("analyse"), "avis": old.get("avis"), "erreurs": {}}
+           "bilan": old.get("bilan"), "fear": old.get("fear"), "analyse": old.get("analyse"), "actions": old.get("actions"), "avis": old.get("avis"), "erreurs": {}}
     cryptos, actions = liste["cryptos"], liste["actions"]
 
     # 1. Cours
@@ -135,11 +136,16 @@ def main(force=False):
             out["bilan"] = nb
 
     # 3. Analyse poussée des 10 grosses cryptos de Crypto.com
-    if signaux or (out["analyse"] or {}).get("v") != 2:
+    if (out["analyse"] or {}).get("v") != 3 or now - out["analyse"]["ts"] > 50 * 60:
         try:
             out["analyse"] = analyser(taux_eur("USD", fx), old.get("analyse"))
         except Exception as e:
             out["erreurs"]["analyse"] = str(e)
+    if signaux or not out["actions"]:
+        try:
+            out["actions"] = analyser_actions([a["sym"] for a in actions], lambda d: taux_eur(d, fx))
+        except Exception as e:
+            out["erreurs"]["actions"] = str(e)
     if out["analyse"]:
         try:
             out["avis"] = prevenir(out["analyse"], out["avis"], now, out["prix"])

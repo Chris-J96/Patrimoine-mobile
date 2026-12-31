@@ -1,7 +1,7 @@
 """Analyse poussée des 10 plus grosses cryptos cotées en dollars sur Crypto.com (données publiques uniquement).
 
-Le niveau de prix est la baisse depuis le record, comparée à tout le passé de la crypto : c'est le repère qui a le mieux
-annoncé les gains à un an dans les tests. reperes.json contient ce passé et la fiabilité mesurée de chaque niveau.
+Le niveau de prix compare le cours à sa moyenne des 2 dernières années : testé sur 9 cryptos, sans utiliser le record.
+reperes.json contient la fiabilité mesurée de chaque niveau.
 """
 import calendar, json, os, time
 
@@ -19,12 +19,12 @@ FOURCHETTE = .05  # testé : le prix reste dans la fourchette à 30 jours 78 % d
 
 
 def bougies(sym, pages=1):
-    """Bougies journalières : liste triée [ts, haut, bas, clôture]."""
+    """Bougies journalières : liste triée [ts, haut, bas, clôture, volume]."""
     out, fin = {}, None
     for _ in range(pages):
         d = http_json(f"{CDC}get-candlestick?instrument_name={sym}_USD&timeframe=1D&count=300" + (f"&end_ts={fin}" if fin else ""))["result"]["data"]
         for x in d:
-            out[x["t"]] = [x["t"] / 1000, float(x["h"]), float(x["l"]), float(x["c"])]
+            out[x["t"]] = [x["t"] / 1000, float(x["h"]), float(x["l"]), float(x["c"]), float(x["v"])]
         if len(d) < 250 or fin == d[0]["t"]:
             break
         fin = d[0]["t"]
@@ -43,6 +43,13 @@ def classement():
     except Exception:
         pass
     return [(*c, None) for c in SECOURS]
+
+
+def niveau(c, fenetre=730):
+    """Écart au prix moyen des 2 dernières années, et sa place sur la jauge (0 = très bas, 100 = très cher)."""
+    m = float(np.mean(c[-fenetre:]))
+    r = float(c[-1]) / m
+    return m, r, round(float(np.interp(r, [.3, .7, 1, 1.2, 2.5], [3, 28, 52, 68, 97])))
 
 
 def simuler(c, jours=90, n=8000, bloc=10):
@@ -67,7 +74,7 @@ def simuler(c, jours=90, n=8000, bloc=10):
 
 def fiche(b, taux, rep, record, ancien, maintenant):
     """État d'une crypto. rep : son passé (reperes.json) ; record : date du record absolu ; ancien : fiche précédente."""
-    h, l, c = (np.array([x[i] for x in b]) for i in (1, 2, 3))
+    h, l, c, vo = (np.array([x[i] for x in b]) for i in (1, 2, 3, 4))
     p = float(c[-1])
     e = lambda v: float(f"{float(v) * taux:.6g}")
     mm = np.convolve(c, np.ones(50) / 50, "valid")
@@ -85,14 +92,17 @@ def fiche(b, taux, rep, record, ancien, maintenant):
     else:
         x["paliers"], x["paliers_ts"] = [x["prev"]["bas50"], x["prev"]["bas25"]], maintenant
     x["chances"] = [round(float((e(p) * bas <= v).mean()) * 100) for v in x["paliers"]]
-    if not rep:
+    # élan : une hausse portée par de gros volumes a plus souvent continué (testé sur BTC et ETH seulement)
+    fort, h3 = float(vo[-3:].mean() / vo[-30:].mean()), p / c[-4] - 1
+    x["volume"], x["hausse3"] = round(fort, 1), round(h3 * 100, 1)
+    x["elan"] = "depart" if fort > 2 and p > c[-20:].mean() else "faible" if h3 > .04 and fort < 1.2 else "calme"
+    if not rep or len(c) < 365:
         return {**x, "etat": "court", "fragile": False}
-    pic = max(rep["pic"], float(h.max()))
-    baisse = p / pic - 1
-    rang = float(np.interp(baisse, rep["baisses"], np.linspace(0, 1, len(rep["baisses"]))))
-    etat = "bas" if rang < .25 else "plutot" if rang < .5 else "moyen" if rang < .75 else "cher"
-    age = (maintenant - calendar.timegm(time.strptime((record or rep["pic_date"])[:10], "%Y-%m-%d"))) / 31557600
-    return {**x, "etat": etat, "rang": round(rang * 100), "baisse": round(baisse * 100), "fragile": age > 3, "record": (record or rep["pic_date"])[:4],
+    m, r, jauge = niveau(c)
+    etat = "bas" if r < .7 else "plutot" if r < 1 else "moyen" if r < 1.2 else "cher"
+    record = (record or rep["record"] + "-06-01")[:10]
+    age = (maintenant - calendar.timegm(time.strptime(record, "%Y-%m-%d"))) / 31557600
+    return {**x, "etat": etat, "jauge": jauge, "moyenne": e(m), "ecart": round((r - 1) * 100), "fragile": age > 3, "record": record[:4],
             "passe": {k: rep[k] for k in ("gagnants", "med", "depuis", "semaines")}}
 
 
@@ -117,9 +127,9 @@ def analyser(taux, ancien=None):
     """taux : valeur d'un dollar en euros. ancien : analyse précédente (paliers en cours, suivi des prévisions)."""
     with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "reperes.json"), encoding="utf-8") as f:
         rep = json.load(f)
-    ancien = ancien if (ancien or {}).get("v") == 2 else {}
+    ancien = ancien if (ancien or {}).get("v") in (2, 3) else {}
     avant, now, bg = {x["s"]: x for x in ancien.get("cryptos", [])}, int(time.time()), {}
-    out = {"v": 2, "ts": now, "cryptos": [], "erreurs": {}, "niveaux": rep["niveaux"], "cycles": rep["cycles"]}
+    out = {"v": 3, "ts": now, "cryptos": [], "erreurs": {}, "niveaux": rep["niveaux"], "depart": rep["depart"], "cycles": rep["cycles"]}
     for i, s, nom, record in classement():
         try:
             b = bg[s] = bougies(s, 3)
@@ -146,5 +156,5 @@ def analyser(taux, ancien=None):
 if __name__ == "__main__":
     r = analyser(1 / 1.0642)
     for x in r["cryptos"]:
-        print(x["s"], x["etat"], "FRAGILE" if x["fragile"] else "", x.get("rang"), x.get("baisse"), x["prix"], "paliers", x["paliers"], x["chances"], "30j", x["fourchette"], x["prev"], x["tendance"], x.get("record"))
+        print(x["s"], x["etat"], "FRAGILE" if x["fragile"] else "", x.get("jauge"), x.get("ecart"), x["elan"], x["volume"], x["hausse3"], x["prix"], "paliers", x["paliers"], x["chances"], "30j", x["fourchette"], x["prev"], x["tendance"], x.get("record"))
     print(r["cycle"]["jour"], r["cycle"]["jour_creux"], r["erreurs"], len(json.dumps(r)), r["suivi"]["attente"][:1])
