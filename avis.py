@@ -36,7 +36,7 @@ def prevenir(analyse, avis, maintenant, prix=None, envoi=envoyer):
     for x in analyse["cryptos"]:
         s, e = x["s"], x["etat"]
         if s in ("BTC", "ETH") and x.get("elan") == "depart":
-            une_fois(f"{s}:depart", f"{x['nom']} : départ de hausse", f"Prix : {euros(x['prix'])} · Volume {x['volume']} fois la normale\\nDans le passé, encore en hausse un mois après dans 65 % des cas (55 % en temps normal).")
+            une_fois(f"{s}:depart", f"{x['nom']} : départ de hausse", f"Prix : {euros(x['prix'])} · Volume {x['volume']} fois la normale\nDans le passé, encore en hausse un mois après dans 65 % des cas (55 % en temps normal).")
         if x["fragile"] or e not in BON_PRIX + ("moyen",):
             avis["etats"][s] = e
             continue
