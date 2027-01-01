@@ -12,7 +12,7 @@
 
   /* ---------- données propres à une personne sur ce téléphone ---------- */
   const PERSO = [KEY, BASEK, P + 'copie', P + 'attente', P + 'budgets', P + 'resume', P + 'mobile-avant-import', P + 'avant-connexion'];
-  function vider() { for (const k of PERSO) localStorage.removeItem(k); }
+  function vider() { for (const k of PERSO) localStorage.removeItem(k); localStorage.removeItem(P + 'sans'); }
   if (localStorage.getItem(NET)) { vider(); localStorage.removeItem(NET); }
 
   /* ---------- clé gardée dans le téléphone, impossible à extraire ---------- */
@@ -185,7 +185,7 @@
     const f = d.querySelector('form'), er = d.querySelector('.er'), b = f.querySelector('[type=submit]'), t0 = b.textContent;
     d.querySelector('.oeil button').onclick = e => { const i = f.mdp, v = i.type === 'password'; i.type = v ? 'text' : 'password'; e.target.textContent = v ? 'Cacher' : 'Voir'; };
     d.querySelector('.ch').onclick = () => porte({ mode: cr ? 'entrer' : 'creer', id: f.id.value });
-    const sa = d.querySelector('.sans'); if (sa) sa.onclick = () => { sessionStorage.setItem(P + 'sans', '1'); fermer(); };
+    const sa = d.querySelector('.sans'); if (sa) sa.onclick = () => { (tard ? sessionStorage : localStorage).setItem(P + 'sans', '1'); fermer(); };  // « sans compte » est retenu pour de bon, « plus tard » jusqu'à la prochaine ouverture
     const choisir = (ici, la) => new Promise(ok => { const q = document.createElement('div'); q.className = 'qu';
       q.innerHTML = `<div class="card"><b>Quelles données garder ?</b><p>Ce téléphone contient ${ici} opérations. Ton compte en contient ${la}.</p><button class="btn acc full" data-c="${la ? 'compte' : 'telephone'}">${la ? 'Celles du compte' : 'Celles du téléphone'}</button><button class="btn full" data-c="${la ? 'telephone' : 'compte'}">${la ? 'Celles du téléphone' : 'Commencer à zéro'}</button></div>`;
       d.appendChild(q); q.onclick = e => { const c = e.target.dataset.c; if (c) { q.remove(); ok(c); } }; });
@@ -201,7 +201,7 @@
   window.COMPTE = { actif, fusion, get verrou() { return verrou; }, change, synchro, changerMdp, deconnecter, supprimer, porte, statut, info: () => actif && get(SES) ? { id: get(SES).id, attente: !eg(local(), get(BASEK)?.c) } : null, _t: { fusion } };
   if (!actif) return;
   document.addEventListener('DOMContentLoaded', () => {
-    if (!get(SES)) { if (!sessionStorage.getItem(P + 'sans')) porte(); return; }
+    if (!get(SES)) { if (!localStorage.getItem(P + 'sans')) porte(); return; }
     navigator.storage?.persist?.().catch(() => {});  // demande au téléphone de ne pas effacer la session pour gagner de la place
     let vu = 0; const passe = async () => { if (Date.now() - vu < 20000) return; vu = Date.now(); if (await synchro()) location.reload(); };
     passe(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') passe(); else if (!eg(local(), get(BASEK)?.c)) { clearTimeout(pousse); synchro(); } });
