@@ -49,8 +49,15 @@
   async function jeton() {
     const s = get(SES); if (!s) throw new Err('Reconnecte-toi.', 401);
     if (s.exp - Date.now() > 60000) return s;
-    renouv ||= appel('/auth/v1/token?grant_type=refresh_token', { corps: { refresh_token: s.r } }).then(j => garderSession(j, s.id)).finally(() => { renouv = null; });
-    try { return await renouv; } catch (e) { if (e.st >= 400 && e.st < 500 && e.st !== 429) throw new Err('Ta session a expiré.', 401); throw e; }
+    /* un seul renouvellement à la fois, même avec plusieurs fenêtres ouvertes : sinon elles se déconnectent entre elles */
+    const seul = f => navigator.locks ? navigator.locks.request('patrimoine-session', f) : f();
+    renouv ||= seul(async () => {
+      const x = get(SES); if (!x) throw new Err('Reconnecte-toi.', 401);
+      if (x.exp - Date.now() > 60000) return x;  // une autre fenêtre vient de le faire
+      try { return garderSession(await appel('/auth/v1/token?grant_type=refresh_token', { corps: { refresh_token: x.r } }), x.id); }
+      catch (e) { const y = get(SES); if (y && y.r !== x.r) return y; if ([400, 401, 403].includes(e.st)) throw new Err('Ta session a expiré.', 401); throw e; }
+    }).finally(() => { renouv = null; });
+    return renouv;
   }
   const lire = async s => (await appel('/rest/v1/coffre?select=cle,data,v&user_id=eq.' + s.uid, { methode: 'GET', jeton: s.a }))[0];
 
@@ -161,7 +168,7 @@
 
   /* ---------- écran de connexion ---------- */
   const E = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-  function porte({ mode = 'entrer', id = '', info = '' } = {}) {
+  function porte({ mode = 'entrer', id = '', info = '', tard = false } = {}) {
     document.getElementById('porte')?.remove();
     const d = document.createElement('div'), n = !get(BASEK) && !get(SES) && local()?.etat.tx?.length || 0; d.id = 'porte'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-label', 'Connexion');
     const cr = mode === 'creer';
@@ -172,7 +179,7 @@
      ${n ? `<label class="rep"><input name="rep" type="checkbox" checked><span>Reprendre les ${n} opérations déjà sur ce téléphone</span></label>` : ''}
      <p class="av"><b>Note bien ton mot de passe.</b> Personne ne peut le retrouver, et sans lui tes données en ligne sont perdues.</p>` : ''}
      <p class="er" role="alert"></p><button class="btn acc full" type="submit">${cr ? 'Créer mon compte' : 'Me connecter'}</button></form>
-     <button type="button" class="ch">${cr ? 'J\'ai déjà un compte' : 'Créer un compte'}</button>${n ? '<button type="button" class="sans">Continuer sans compte pour l\'instant</button>' : ''}
+     <button type="button" class="ch">${cr ? 'J\'ai déjà un compte' : 'Créer un compte'}</button>${tard ? '<button type="button" class="sans">Plus tard</button>' : n ? '<button type="button" class="sans">Continuer sans compte pour l\'instant</button>' : ''}
      <p class="pi">Tes données sont chiffrées avec ton mot de passe avant de quitter le téléphone.</p></div>`;
     document.body.appendChild(d); document.documentElement.classList.add('ferme');
     const f = d.querySelector('form'), er = d.querySelector('.er'), b = f.querySelector('[type=submit]'), t0 = b.textContent;
@@ -189,12 +196,13 @@
       catch (x) { er.textContent = x.message; b.disabled = false; b.textContent = t0; } };
   }
   function fermer() { document.getElementById('porte')?.remove(); document.documentElement.classList.remove('ferme'); }
-  function expiree() { const s = get(SES); if (s && !document.getElementById('porte')) porte({ id: s.id, info: 'Ta session a expiré. Rien n\'est perdu : reconnecte-toi.' }); }
+  function expiree() { const s = get(SES); if (s && !document.getElementById('porte') && !sessionStorage.getItem(P + 'sans')) porte({ id: s.id, tard: true, info: 'Ta session a expiré. Rien n\'est perdu : reconnecte-toi.' }); }
 
   window.COMPTE = { actif, get verrou() { return verrou; }, change, synchro, changerMdp, deconnecter, supprimer, porte, statut, info: () => actif && get(SES) ? { id: get(SES).id, attente: !eg(local(), get(BASEK)?.c) } : null, _t: { fusion } };
   if (!actif) return;
   document.addEventListener('DOMContentLoaded', () => {
     if (!get(SES)) { if (!sessionStorage.getItem(P + 'sans')) porte(); return; }
+    navigator.storage?.persist?.().catch(() => {});  // demande au téléphone de ne pas effacer la session pour gagner de la place
     let vu = 0; const passe = async () => { if (Date.now() - vu < 20000) return; vu = Date.now(); if (await synchro()) recharger(); };
     passe(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') passe(); else if (!eg(local(), get(BASEK)?.c)) { clearTimeout(pousse); synchro(); } });
     addEventListener('online', () => { vu = 0; passe(); });
