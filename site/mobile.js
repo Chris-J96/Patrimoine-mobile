@@ -25,6 +25,7 @@
     s.settings.notify = { ...DEFAULT.settings.notify, ...(s.settings.notify || {}) };
     return s;
   }
+  let vu = null;  // dernière version connue de l'écran
   function load() {
     try { const s = JSON.parse(localStorage.getItem(KEY)); if (valid(s)) return fill(s); } catch {}
     return window.COMPTE?.actif ? neuf() : clone(DEFAULT);
@@ -94,13 +95,14 @@
   }
 
   const routes = {
-    'GET /api/state': async () => { const s = load(); s.signals = signals(s, await marche()); return reply(s); },
+    'GET /api/state': async () => { const m = await marche(), s = load(); vu ||= clone(s); s.signals = signals(s, m); return reply(s); },
     'PUT /api/state': async (q, body) => {
       const n = JSON.parse(body || '{}');
       if (!valid(n)) return reply({ error: 'structure invalide' }, 400);
-      const s = load();
-      for (const [k, v] of Object.entries(n)) if (!SERVER_KEYS.includes(k)) s[k] = v;
-      store(s);
+      /* l'écran n'enregistre que ce qu'il a changé lui-même : ce qui est arrivé d'un autre téléphone ou d'une autre fenêtre est gardé */
+      const s = load(), base = vu || s, m = window.COMPTE ? COMPTE.fusion({ etat: base }, { etat: n }, { etat: s }).etat : n;
+      for (const [k, v] of Object.entries(m)) if (!SERVER_KEYS.includes(k)) s[k] = v;
+      vu = clone(n); store(s);
       return reply({ ok: true });
     },
     'GET /api/prices': async () => {
@@ -119,8 +121,9 @@
       }
       s.prices = { ...s.prices, ...out };
       await priceAlerts(s);
-      store(s);
-      return reply({ prices: s.prices, errors });
+      const frais = load();  // relu : un achat a pu être noté pendant l'attente des cours
+      frais.prices = { ...frais.prices, ...out }; frais.notified = s.notified; store(frais);
+      return reply({ prices: frais.prices, errors });
     },
     'POST /api/signals/refresh': async () => { const m = await marche(true); return reply({ signals: signals(load(), m) }); },
     'GET /api/bilan': async () => {

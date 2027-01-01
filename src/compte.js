@@ -108,7 +108,7 @@
       return change;
     })().finally(() => { enCours = null; });
   }
-  function change() { if (!actif || verrou || !get(SES)) return; if (eg(local(), get(BASEK)?.c)) return; clearTimeout(pousse); pousse = setTimeout(async () => { if (await synchro()) recharger(); }, 1200); }
+  function change() { if (!actif || verrou || !get(SES)) return; if (eg(local(), get(BASEK)?.c)) return; clearTimeout(pousse); pousse = setTimeout(async () => { if (await synchro()) location.reload(); }, 1200); }
   function recharger() { verrou = true; location.reload(); }
 
   /* ---------- actions ---------- */
@@ -198,12 +198,12 @@
   function fermer() { document.getElementById('porte')?.remove(); document.documentElement.classList.remove('ferme'); }
   function expiree() { const s = get(SES); if (s && !document.getElementById('porte') && !sessionStorage.getItem(P + 'sans')) porte({ id: s.id, tard: true, info: 'Ta session a expiré. Rien n\'est perdu : reconnecte-toi.' }); }
 
-  window.COMPTE = { actif, get verrou() { return verrou; }, change, synchro, changerMdp, deconnecter, supprimer, porte, statut, info: () => actif && get(SES) ? { id: get(SES).id, attente: !eg(local(), get(BASEK)?.c) } : null, _t: { fusion } };
+  window.COMPTE = { actif, fusion, get verrou() { return verrou; }, change, synchro, changerMdp, deconnecter, supprimer, porte, statut, info: () => actif && get(SES) ? { id: get(SES).id, attente: !eg(local(), get(BASEK)?.c) } : null, _t: { fusion } };
   if (!actif) return;
   document.addEventListener('DOMContentLoaded', () => {
     if (!get(SES)) { if (!sessionStorage.getItem(P + 'sans')) porte(); return; }
     navigator.storage?.persist?.().catch(() => {});  // demande au téléphone de ne pas effacer la session pour gagner de la place
-    let vu = 0; const passe = async () => { if (Date.now() - vu < 20000) return; vu = Date.now(); if (await synchro()) recharger(); };
+    let vu = 0; const passe = async () => { if (Date.now() - vu < 20000) return; vu = Date.now(); if (await synchro()) location.reload(); };
     passe(); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') passe(); else if (!eg(local(), get(BASEK)?.c)) { clearTimeout(pousse); synchro(); } });
     addEventListener('online', () => { vu = 0; passe(); });
   });
